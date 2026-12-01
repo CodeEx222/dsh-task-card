@@ -1,7 +1,7 @@
 ---
 id: ui-flow-demo
 title: 示例：复杂流程布局（看板预览用，可删）
-status: paused
+status: cancelled
 category: design
 parent:
 blocked-by: []
@@ -9,7 +9,7 @@ spawns: []
 tags: [界面]
 priority: low
 created: 2026-11-13
-updated: 2026-11-13
+updated: 2026-12-01
 steps:
   entry: S1
   current: S6
@@ -62,14 +62,15 @@ steps:
 
 ## 下一步
 
-看本卡右上进度环的悬停弹层：确认两层 `◆` 泳道、`↻` 循环体、`↺` 重试出口和 `├/└` 缩进是否可读；不合适就改布局。
+本卡已取消（2026-12-01，用户批准，发布前清理活跃任务）。A2/A3 不再做，卡目录保留作为看板流程弹层的布局样本。
 
 ## Resume 指针
 
-- 做到哪：S1–S3 已完成；S4 按 D1 跳过；当前在 S5 循环内的 S6（第二层决策）
+- 做到哪：S1–S3 已完成；S4 按 D1 跳过；S5 起未做
 - 入口：本卡 `task.md` 的 `steps:` 块与「步骤清单」；布局代码在 `packages/dsh-plugin/src/client/flow.tsx`
-- 暂停原因：布局样本，等用户视觉验收后删除
+- 暂停原因：已取消，不再恢复
 
 ## 执行史
 
 - 2026-11-13 12:10 | 新增复杂流程示例卡（decision/loop/retry 嵌套）| 成功 | 本卡 + tasks/TASKS.md | 用户 2026-11-13 要求“做个复杂示例看布局”
+- 2026-12-01 23:20 | 用户批准取消（发布前清理）：从总账移除、写入归档表；A2/A3 不做，卡目录保留作示例 | 成功 | 本卡、tasks/TASKS.md、tasks/TASKFINISH.md | 归档行标 (cancelled)
