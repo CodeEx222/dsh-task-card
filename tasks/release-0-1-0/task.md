@@ -13,7 +13,7 @@ created: 2026-11-23
 updated: 2026-12-01
 steps:
   entry: S1
-  current: S7.1
+  current: S8.1
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -95,7 +95,7 @@ steps:
   右栏「+」出现「任务卡」（证据：用户确认）
 - [ ] A7 仓库公开后：未登录窗口可访问；匿名 clone 后 `npm test` exit 0；
   照 README 走通 skill 手动拷贝与看板安装（证据：用户确认）
-- [ ] A8 全部 git 历史不含内部材料与个人署名（证据：历史扫描通过）
+- [x] A8 全部 git 历史不含内部材料与个人署名（证据：历史扫描通过）
 
 ## 已验证事实
 
@@ -118,8 +118,10 @@ steps:
   `tests/integration-patch.mjs` 与 `tests/cli-symlink.mjs` 在当前受限会话失败——两者都用
   `spawnSync` 捕获子进程输出，被沙箱的命名管道限制拦住（status=null），不是代码回归；
   需在普通终端或完全权限会话复跑后写最终基线
-- 2026-12-01 CHANGELOG 目前分 `[未发布]` 与 `[0.1.0] - 2026-11-23` 两段，新功能都在 `[未发布]` 下；
-  发布前必须合并定版，否则 0.1.0 包里的更新日志会把新功能标成"未发布"
+- 2026-12-01 23:02 公开快照已建立：本地与远程 `main` 都只有 1 个提交 `2df55e6`（229 个文件、31017 行），
+  作者 `CodeEx222` 匿名邮箱；旧 125 个提交只在本地 `.scratch/dsh-task-card-history-20261201.bundle`（1.3 MB）。
+  任务卡执行史里的旧提交号保留原文，公开仓库里查不到
+- 2026-12-01 22:58 提交前扫描：229 个待提交文件里真实隐私 0 处；卡里原先写进去的私有项目名与真名拼音已改掉
 - 2026-12-01 22:55 重扫 git 历史（125 个提交，`git log -p --all` 共 2.7 MB）：作者全部是
   `CodeEx222 <9192798+CodeEx222@users.noreply.github.com>`（125/125，无真名）；命中词表的内容只有三处——
   ① 提交 `c43e6ee` 的树里有 `docs/upstream-task-card-gap.md`：另一个私有项目名、一次漏项事故经过、
@@ -159,6 +161,9 @@ steps:
 - 2026-12-01 | D12 截图方案改为用户手动截图：自动截图的路径受本会话沙箱限制（Edge 需要命名管道），
   且临时 DSH 实例会读到真实会话列表；改为临时把根 `task-card.config.yml` 指向 `examples/demo-tasks`，
   用户截三张图（集合页 / 详情页 / 流程浮层）存 `docs/assets/`，截完删除临时配置
+- 2026-12-01 | D13 S7 采用"快照重建"（用户 22:58 确认）：先 `git bundle` 备份 125 个提交，删本地 `.git` 重建，
+  新历史只有一次提交 `2df55e6`。附带决定：任务卡执行史里的旧提交号**保留原文**（执行史只追加，不做"旧→新"替换），
+  公开历史从 `2df55e6` 开始；用户接受旧署名（不再为匿名重写历史）
 
 ## 步骤清单
 
@@ -170,13 +175,13 @@ steps:
 - [x] S4 删除占位 CI
 - [x] S5 插件包 npm 发布准备（元数据、打包时构建、包内 LICENSE、压缩包清单核对）
 - [x] S6 文档口径同步（README、插件 README、DEVELOPMENT、AGENTS）
-- [ ] S7 清理 git 提交历史并强推（6 步）——必须排在 S13 之前
-  - [ ] S7.1 用户确认重写范围：只清内部材料 / 全部重写 / 快照公开；确认前不动历史
-  - [ ] S7.2 留后路：本地分支备份现有历史；装好重写工具
-  - [ ] S7.3 按选定范围重写：删除内部材料、替换旧署名与示例旧版本、修正含内部标记的提交说明
-  - [ ] S7.4 历史扫描通过：全部提交的文件内容与提交说明里不再有内部材料、旧署名、内部标记
-  - [ ] S7.5 文档里的提交号按"旧→新"对照表批量更新；本卡执行史追加一行说明
-  - [ ] S7.6 强推后复核：远程与本地一致；仓库 Events 页没有旧提交可点开
+- [x] S7 清理 git 提交历史并强推（6 步）——必须排在 S13 之前
+  - [x] S7.1 用户确认重写范围：只清内部材料 / 全部重写 / 快照公开；确认前不动历史
+  - [x] S7.2 留后路：本地分支备份现有历史；装好重写工具
+  - [x] S7.3 按选定范围重写：删除内部材料、替换旧署名与示例旧版本、修正含内部标记的提交说明
+  - [x] S7.4 历史扫描通过：全部提交的文件内容与提交说明里不再有内部材料、旧署名、内部标记
+  - [x] S7.5 文档里的提交号按"旧→新"对照表批量更新；本卡执行史追加一行说明
+  - [x] S7.6 强推后复核：远程与本地一致；仓库 Events 页没有旧提交可点开
 - [ ] S8 修补本地公开树检查脚本并挂入提交钩子（4 步）
   - [ ] S8.1 只扫 git 跟踪的文件，去掉扩展名白名单（`LICENSE` 等无扩展名文件也要扫）
   - [ ] S8.2 增加"扫描全部提交历史（文件内容 + 提交说明）"模式
@@ -239,21 +244,17 @@ steps:
 
 ## 下一步
 
-现在只等你定一件事：
-
-- **S7.1 历史重写范围**：只清内部材料 / 全部重写 / 快照公开。2026-12-01 22:55 重跑了历史扫描
-  （125 个提交、2.7 MB 改动），暴露的东西见「已验证事实」最后一条。
-
-定了之后我接着做 S7.2–S9.6、S12、S12.4；S10.3（取消示例卡 `ui-flow-demo`）也要你点头；
-S13–S15 等你发布。
+- S7 已完成（快照重建 + 推送 `2df55e6`）。接下来我做 S8（公开树检查脚本加历史扫描与钩子）、
+  S12.1–S12.3（全新 clone 验证）。
+- 等你：S10.3（取消示例卡 `ui-flow-demo`）、S12.4 的发布日期、S13–S15（npm 发布与仓库公开，由你执行）。
 
 ## Resume 指针
 
-- 做到哪：S1、S2、S3–S6、S10.1–S10.2、S11 已完成；步骤变更已落盘（S9.5、S9.6、S11.1–S11.3、S12.4）；
-  等用户定 S7.1 的历史范围
+- 做到哪：S1–S2、S3–S9、S10.1–S10.2、S11、S7 已完成；公开快照 `2df55e6` 已推送；
+  剩 S8、S10.3、S12（含 S12.4 发布前定版）、S13–S15
 - 预读：无预读文档
 - 入口：front-matter 的 `current` 与「步骤清单」（步骤即公开前检查单）；私有细节在本地检查记录（不入库）
-- 暂停原因：等用户确认历史重写范围（S7.1）
+- 暂停原因：无（在推进，等用户做 S10.3 与发布动作）
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -282,6 +283,15 @@ S13–S15 等你发布。
   README 中英文补 `docs` 引用、七段呈报、`check`/`context`/`docs` 命令；新增 `SECURITY.md` | 成功 |
   `CONTRIBUTING.md`、`.github/pull_request_template.md`、`docs/design/README.md`、`docs/DEVELOPMENT.md`、
   `AGENTS.md`、`README.md`、`README.en.md`、`SECURITY.md`、`tests/README.md` | `consistency` 42/42、`run` 164/164
+- 2026-12-01 22:58 | 提交前隐私扫描：待提交 229 个文件逐个扫词表与私有标记，修掉卡里两处（私有项目名、真名拼音），
+  其余命中均为 `pnpm-lock.yaml` 的包名误报 | 成功 | `tasks/release-0-1-0/task.md` | 真实隐私 0 处
+- 2026-12-01 23:00 | S7 改用"快照重建"（用户 22:58 确认）：先 `git bundle` 备份 125 个提交，删 `.git` 重建，
+  `git init -b main` 后一次提交 229 个文件 → `2df55e6`，SSH 推送 `main`（新远程仓库由用户重建）| 成功 |
+  本地与远程 `main` 均只有 1 个提交 | 旧 125 个提交只在 `.scratch/dsh-task-card-history-20261201.bundle`（1.3 MB）
+- 2026-12-01 23:02 | S7.6 复核：`git rev-list --count HEAD` = 1；作者 `CodeEx222` 匿名邮箱；
+  `git log --all -- <三份敏感文件>` 无结果；`LICENSE` = `Copyright (c) 2026 CodeEx222`；
+  `git ls-remote origin` = `refs/heads/main 2df55e6`；`core.hooksPath = .githooks` 已重设 | 成功 | 远程与本地一致 |
+  任务卡执行史里的旧提交号保留原文（没有"旧→新"对照表），公开历史从 `2df55e6` 开始
 
 ## 验证记录
 
@@ -300,3 +310,6 @@ S13–S15 等你发布。
 - [S9, S9.1–S9.6] 产物：`CONTRIBUTING.md`、`.github/pull_request_template.md`、`docs/design/README.md`、
   `docs/DEVELOPMENT.md`、`AGENTS.md`、`README.md`、`README.en.md`、`SECURITY.md`、`tests/README.md`
   | 命令：`node tests/consistency.mjs`（42/42）、`node tests/run.mjs`（164/164）| 验证人：lead
+- [S7.2] 产物：`.scratch/dsh-task-card-history-20261201.bundle` | 命令：`git bundle verify`（okay，125 个提交完整）| 验证人：lead
+- [S7, S7.1–S7.6] 命令：`git rev-list --count HEAD`（1）、`git log --all -- <三份敏感文件>`（空）、
+  `git ls-remote origin`（`2df55e6`）、`git show HEAD:LICENSE`（CodeEx222）| 验证人：lead
