@@ -1,0 +1,2 @@
+# 场景 07：tasksDir 指向非默认目录（验证配置覆盖）
+tasksDir: board

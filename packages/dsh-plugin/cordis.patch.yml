@@ -1,0 +1,9 @@
+# dsh-task-card 的 bundle 层（dsh.bundle.patch）。
+#
+# M2.4 起打开：插入一行真实插件条目，用于本地安装闭环验证。
+# 在此之前（M2.1–M2.3）这里是空层 `[]`，避免误装进 profile 却没有任何可见行为。
+# 包从 0.1.0 起发布到 npm；本地目录安装同样可用。
+- insert:
+    - id: dsh-task-card
+      name: dsh-task-card
+      config: {}

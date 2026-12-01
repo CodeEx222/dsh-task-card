@@ -1,0 +1,43 @@
+# workflow-b：文档站发布流程（示例·defined 形态）
+
+> **示例定义**（匿名合成），演示 `kind: defined` 形态：阶段/转移/门禁写成 YAML，
+> 由项目侧适配层执行。本框架**不提供**该引擎；M1 只定格式、只放示例。
+
+workflow: workflow-b
+version: 1
+description: 文档站从搭建到发布的阶段流程（示例）
+
+stages:
+  - id: 骨架
+    exit_gates: [build-pass]
+  - id: 样式
+    exit_gates: [theme-both-modes]
+  - id: 内容
+    exit_gates: [pages-reviewed]
+  - id: 发布
+    exit_gates: [user-approved]
+
+transitions:
+  - {from: 骨架, to: 样式, when: build-pass}
+  - {from: 样式, to: 内容, when: theme-both-modes}
+  - {from: 内容, to: 发布, when: pages-reviewed}
+  - {from: 发布, to: done, when: user-approved}
+
+gates:
+  build-pass:
+    type: command
+    run: "npm run build:docs"
+    expect: exit-0
+  theme-both-modes:
+    type: manual
+    check: 深浅主题各截一张图，无颜色失效
+  pages-reviewed:
+    type: file-exists
+    path: docs/review.md
+  user-approved:
+    type: manual
+    check: 用户书面同意发布
+
+artifacts:
+  - docs/
+  - dist-docs/

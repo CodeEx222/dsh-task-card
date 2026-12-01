@@ -1,0 +1,11 @@
+task: complex-run
+step: S6
+attempt: 1
+status: partial
+summary: item-01 校验失败一次，已重试仍未通过
+checks:
+  - name: validate
+    status: failed
+    evidence: "validate item-01 → exit 1"
+artifacts: []
+remaining_work: [排查 item-01 的编码问题]

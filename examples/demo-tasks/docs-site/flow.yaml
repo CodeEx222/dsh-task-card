@@ -1,0 +1,5 @@
+workflow: workflow-b
+kind: defined
+ref: workflows/workflow-b.yaml
+version: 1
+current_stage: 样式

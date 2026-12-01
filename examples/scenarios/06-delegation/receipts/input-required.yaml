@@ -1,0 +1,8 @@
+task: complex-run
+step: S6
+attempt: 1
+status: input_required
+summary: 缺少 item-01 的源文件
+checks: []
+artifacts: []
+question: item-01 的源文件在哪里？scope 内只有日志目录。

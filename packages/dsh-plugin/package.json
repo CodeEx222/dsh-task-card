@@ -1,0 +1,65 @@
+{
+  "name": "dsh-task-card",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "DeepSeek Harness 只读任务卡看板插件：渲染 git 内 Markdown 任务卡，永不写入任务状态。",
+  "license": "MIT",
+  "author": "CodeEx222",
+  "homepage": "https://github.com/CodeEx222/dsh-task-card#readme",
+  "bugs": "https://github.com/CodeEx222/dsh-task-card/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodeEx222/dsh-task-card.git",
+    "directory": "packages/dsh-plugin"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "task",
+    "task-card",
+    "kanban",
+    "text-first"
+  ],
+  "engines": {
+    "dsh": ">=0.2.0-rc.1 <0.3.0"
+  },
+  "scripts": {
+    "prepack": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node test/run.mjs && node test/snapshot.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.0"
+  }
+}

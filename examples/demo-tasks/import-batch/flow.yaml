@@ -1,0 +1,4 @@
+workflow: workflow-a
+kind: skill
+ref: workflow-a
+current_stage: 全量导入

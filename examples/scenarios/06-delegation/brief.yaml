@@ -1,0 +1,9 @@
+task: complex-run
+step: S6
+attempt: 1
+assignment: 对 item-01 执行校验并返回证据
+scope: [items/item-01, logs/]
+non_goals: [不要修改入库逻辑]
+acceptance: 校验命令退出码 0 或明确失败原因
+expected_evidence: [命令 + 退出码, 日志路径]
+contract: flow-complex@ca13cb484266

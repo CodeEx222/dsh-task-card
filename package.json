@@ -1,0 +1,33 @@
+{
+  "name": "dsh-task-card-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "dsh-task-card 工作区：文本优先任务卡框架（agent 无关 skill + 可选 DSH 只读 UI）。",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node tests/run.mjs && node tests/scenario-suite.mjs && node tests/decouple.mjs && node tests/consistency.mjs && node tests/integration-patch.mjs && node tests/entry-evidence.mjs && node tests/skill-eval.mjs && node tests/integration-map.mjs && node tests/cli-symlink.mjs",
+    "check:changed": "node scripts/check-changed.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "test:packages": "npm run test --workspaces --if-present",
+    "skill:install": "node packages/skill/bin/install-skill.mjs --target agents --project . --force && node scripts/install-local-skills.mjs --target agents --project .",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "task",
+    "task-card",
+    "markdown",
+    "text-first",
+    "agent-skill"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "license": "MIT"
+}

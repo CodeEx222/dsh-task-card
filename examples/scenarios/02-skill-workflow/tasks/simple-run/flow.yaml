@@ -1,0 +1,4 @@
+workflow: flow-simple
+kind: skill
+ref: flow-simple
+current_stage: 准备

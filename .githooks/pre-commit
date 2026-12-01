@@ -1,0 +1,4 @@
+#!/bin/sh
+# Local pre-commit gate. No network, no GitHub.
+# Checks only staged task cards; bypass with `git commit --no-verify` if truly needed.
+exec node scripts/check-changed.mjs --staged

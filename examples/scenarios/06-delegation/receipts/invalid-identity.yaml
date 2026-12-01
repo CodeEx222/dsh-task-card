@@ -1,0 +1,10 @@
+task: complex-run
+step: S6
+attempt: 2
+status: completed
+summary: 身份错配夹具：attempt 与 brief 不一致
+checks:
+  - name: validate
+    status: passed
+    evidence: "exit 0"
+artifacts: []

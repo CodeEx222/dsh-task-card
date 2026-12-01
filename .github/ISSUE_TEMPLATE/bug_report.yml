@@ -1,0 +1,35 @@
+name: Bug 报告
+description: 报告插件、skill 或文档中定义的格式问题。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢报告。请尽量具体：发生了什么、期望是什么、如何复现。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 请附上具体步骤、文件路径与报错输出。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望的结果
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: DSH 版本、操作系统、Node 版本、主题（默认或主题包）、插件版本。
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 粘贴日志或拖入截图。
+    validations:
+      required: false

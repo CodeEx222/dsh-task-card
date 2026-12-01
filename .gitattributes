@@ -1,0 +1,9 @@
+# 行尾策略（design-v3 §3.5⑧）
+# skill 包内容参与哈希钉版：工作树字节必须跨平台一致，故对这些路径强制 LF。
+# examples/ 下还有参与哈希的示例工作流 skill（examples/workflows/**、
+# examples/scenarios/**/workflows/**），一并强制 LF；哈希实现另外做了 CRLF→LF
+# 归一化兜底（使用方项目没有本配置也不会跨平台失配）。
+# 其余文件沿用仓库/系统的 core.autocrlf 行为，不在此处干预。
+packages/skill/skills/**               text eol=lf
+examples/**                            text eol=lf
+.githooks/*                            text eol=lf

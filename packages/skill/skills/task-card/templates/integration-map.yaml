@@ -1,0 +1,32 @@
+# 第三方 skill 集成映射（项目侧数据，不是 task-card 核心）
+#
+# 用途：开卡/迁移时按它把阶段级步骤加进卡；运行前按它生成交接 brief。
+# 用法：
+#   node packages/skill/bin/instantiate-skeleton.mjs map <本文件> --steps
+#   node packages/skill/bin/instantiate-skeleton.mjs map <本文件> --card tasks/<id>/task.md --brief
+#
+# 约束：
+# - skill 必须是第三方 skill 名（对应 flow.yaml.ref）。
+# - stages[].id 是卡内步骤 id，不能与已有步骤重复；按顺序生成 next，最后一步 next: end。
+# - evidence 至少一项；type 只能是 file / command / user。
+# - 含 <...> 的路径/命令是占位符，应用前必须替换；check 不会把占位符算证据。
+
+skill: example-workflow
+workflow: feature
+stages:
+  - id: S10
+    name: 代码评审
+    evidence:
+      - type: file
+        path: docs/reviews/<module>.md
+      - type: command
+        run: node scripts/lint.mjs <module>
+        expect: exit=0
+      - type: user
+        note: 用户明确点头
+
+  - id: S11
+    name: 交付
+    evidence:
+      - type: file
+        path: reports/delivery_report.md

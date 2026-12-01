@@ -1,0 +1,53 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+lib/
+dist/
+*.tsbuildinfo
+
+# packaging
+*.tgz
+*.tar.gz
+
+# test / tooling cache
+coverage/
+.nyc_output/
+.vitest-cache/
+.cache/
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# local scratch (never commit)
+.scratch/
+*.local.md
+
+# generated verification artifacts
+examples/expected/*.actual*.md
+
+# local runtime / tooling artifacts
+.mnemon/
+.acl-recovery/
+*.wtest-*
+
+# local-only private material (never committed)
+docs/internal/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+tests/_packet_path.txt
+
+# 自举：本仓库安装的 skill 副本（真源 packages/skill/skills/task-card，用 npm run skill:install 同步）
+.agents/
+
+# 忽略临时文档文件夹
+otherproject/

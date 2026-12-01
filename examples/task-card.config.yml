@@ -1,0 +1,7 @@
+# 演示配置（examples/ 专用）
+# 把 tasksDir 指向 examples/demo-tasks，用来演练"有配置"读路径；
+# 无配置时默认读当前项目根的 tasks/。
+# 注意：相对路径以本文件所在目录（examples/）为项目根；真实项目请把同名文件放在自己仓库根
+# （见 packages/skill/skills/task-card/config.example.md）。
+
+tasksDir: demo-tasks

@@ -1,0 +1,38 @@
+name: 功能建议
+description: 提出新能力或设计变更。
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        对设计级改动，最有用的格式是**具体失败场景**：不改会出什么问题、在哪一步
+        出问题、以什么症状暴露。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题
+      description: 现在缺什么或哪里不对？请给出场景。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 你认为应该怎么做。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+    validations:
+      required: false
+  - type: checkboxes
+    id: design-principles
+    attributes:
+      label: 设计原则检查
+      description: 本项目保持核心通用、UI 只读。
+      options:
+        - label: 这个需求不需要任务核心知道任何具体工作流。
+        - label: 这个需求不需要插件写任务状态。
+        - label: 这个需求不需要硬编码颜色。

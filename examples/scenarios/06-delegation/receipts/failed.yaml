@@ -1,0 +1,10 @@
+task: complex-run
+step: S6
+attempt: 1
+status: failed
+summary: 校验脚本自身报错，无法继续
+checks:
+  - name: validate
+    status: not_run
+    evidence: "validate.py → ModuleNotFoundError"
+artifacts: []

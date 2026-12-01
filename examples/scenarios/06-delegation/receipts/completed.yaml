@@ -1,0 +1,11 @@
+task: complex-run
+step: S6
+attempt: 1
+status: completed
+summary: item-01 校验通过
+checks:
+  - name: validate
+    status: passed
+    evidence: "validate item-01 → exit 0"
+artifacts: [logs/item-01.log]
+evidence: [exit 0]
