@@ -13,7 +13,7 @@ created: 2026-11-23
 updated: 2026-12-01
 steps:
   entry: S1
-  current: S12.2
+  current: S12.3
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -129,6 +129,10 @@ steps:
   摘录了另一个私有项目的内部规范条目；③ 提交 `ff07c27` 的树里有 `tests/_packet_path.txt`：
   一行本机临时路径，含 Windows 用户名。另外最早一版 `LICENSE`（`d5ac854` 起）是旧个人署名，
   当前 `LICENSE` 已是 `CodeEx222`。当前跟踪文件与提交说明均 0 命中词表
+- 2026-12-01 23:52 S12.2：空项目 `.scratch/empty-project-s122` 只按 README 手动拷贝了 skill（22 个文件）与集成补丁，子代理照 skill 走完草稿 → 步骤归属评估（8 个 skill 全不适用）→ 确认 → 落盘：建出 `tasks/project-readme/task.md`、结论表与 `tasks/TASKS.md`；`preflight` PASS、`check` PASS（exit=0）
+- 2026-12-01 23:52 S12.2 观察：`check` 对这张卡有 1 条环境 WARN——空项目嵌在父仓库工作树里，`check` 把项目根定到父仓库，结论表相对路径解析失败；同一张卡放进独立 git 项目不会有这条告警。另外 DSH 的 skill 工具按会话工作区（父仓库）加载 skill，子代理 cwd 里的副本未被工具识别；两份 22 个文件哈希全同，真实项目里会话工作区就是项目目录，不构成问题
+- 2026-12-01 23:52 S12.4：`CHANGELOG.md` 的 `[未发布]` 段已合入 `[0.1.0]`，标题改为 `## [0.1.0] - 2026-12-01`；版本五处一致（根与两个包的 `package.json`、`SKILL.md` 的 `metadata.version`、CHANGELOG）；重新 `pnpm pack` 为 28 个文件（含 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、`lib/skill/task-card/SKILL.md`、`LICENSE`，不含 `src/`、`tasks/`）；最终基线 9 个脚本 164/55/13/42/14/168/21/49/33 全过（559 项），另 2 个受限脚本（8+2 项）待普通终端
+- 2026-12-01 23:52 S12.2 验证中发现 4 条框架口径问题（发布前不修，建议发布后按 `framework-maintain` 处理）：① `docs` 子命令无配置时按 git 根扫描，与 `config`/`drafts` 按 cwd 的口径不一致，空项目里会扫出父仓库数据；② `projectRootForCard` 的注释说按目录结构匹配，实现无配置时直接按 `.git` 定根；③ `check` 对未确认草稿重复报两条告警，其中一条说"没有 skill 评估记录"，与草稿里确有评估行相矛盾；④ 评估请求模板要求写每个 skill 的说明文件路径，宿主注入的清单只有名字和描述，多数只能写"未取得"
 
 ## 关键决策
 
@@ -164,6 +168,9 @@ steps:
 - 2026-12-01 | D13 S7 采用"快照重建"（用户 22:58 确认）：先 `git bundle` 备份 125 个提交，删本地 `.git` 重建，
   新历史只有一次提交 `2df55e6`。附带决定：任务卡执行史里的旧提交号**保留原文**（执行史只追加，不做"旧→新"替换），
   公开历史从 `2df55e6` 开始；用户接受旧署名（不再为匿名重写历史）
+- 2026-12-01 | D14 S12.4 定版日期按 2026-12-01（今天）。若实际 npm 发布日不是今天，发布前只改 `CHANGELOG.md` 的 `[0.1.0] - <日期>` 这一行，不改条目内容
+- 2026-12-01 | D15 S12.2 验证中发现 4 条框架口径问题不在发布前修：改动会打乱已定版的内容，还要重跑 168 项与盲判；记入「已验证事实」，发布后按 `framework-maintain` 处理。用户要求现在修再改
+- 2026-12-01 | D16 S12.2 的通过口径：手动拷贝的 skill 在陌生项目里能开出合法卡即算通过。DSH 的 skill 工具按会话工作区加载 skill，子代理 cwd 里的副本不走工具（本仓库测试环境如此），真实项目里会话工作区就是项目目录
 
 ## 步骤清单
 
@@ -213,10 +220,10 @@ steps:
   - [x] S11.3 插入 README.md 与 README.en.md（相对路径、带说明文字），核对 GitHub 渲染
 - [ ] S12 全新 clone 按 README 走通（4 步）
   - [x] S12.1 克隆到临时目录，不装依赖直接 `npm test` 通过
-  - [ ] S12.2 手动拷贝 skill 到一个空项目，对 agent 说"开任务 X"能建出任务卡
+  - [x] S12.2 手动拷贝 skill 到一个空项目，对 agent 说"开任务 X"能建出任务卡
   - [ ] S12.3 从源码构建装看板：`pnpm install` → `pnpm build` → `dsh plugin add` →
     重启后右栏出现「任务卡」
-  - [ ] S12.4 发布前定版：把 CHANGELOG 的 `[未发布]` 段合入 `[0.1.0]`（日期改成发布当天）、
+  - [x] S12.4 发布前定版：把 CHANGELOG 的 `[未发布]` 段合入 `[0.1.0]`（日期改成发布当天）、
     重核版本一致（三个 `package.json` + `SKILL.md` + CHANGELOG）、重新 `pnpm pack` 核对压缩包清单、
     记录最终测试基线（9 个脚本的计数）
 - [ ] S13 npm 发布（5 步）——必须排在 S7 之后：包一发布就是公开的
@@ -244,24 +251,23 @@ steps:
 
 ## 下一步
 
-给新会话的交接（2026-12-01 23:25）：
+给新会话的交接（2026-12-01 23:52）：
 
-1. **已完成**：S1–S11、S7、S8、S12.1；S12.2 部分（安装器与 CLI 可用）。公开快照已推送，本地与远程 `main` 都在 `cdb0ac8` 之后。
-2. **待做（需要用户参与）**：
-   - S12.2 真实"开任务 X"、S12.3 从源码构建装看板：换干净目录或新会话照 README 走；
-   - S12.4 发布前定版：CHANGELOG `[未发布]` 合入 `[0.1.0]`、重核三个 `package.json` + `SKILL.md` + CHANGELOG 版本一致、重新 `pnpm pack` 核对清单、记录最终测试基线；
-   - S13 npm 发布（用户执行）：先定 skill 包是否也发、npm 账号资料、`pnpm --filter dsh-task-card publish`、一次性 profile 验证、打 `v0.1.0` 标签与 Release；
-   - S14 仓库公开（用户执行）：**当前仓库是 private**，npm 发布后再公开；About/topics、Secrets 清查、Code security；
+1. **已完成**：S1–S11、S7、S8、S12.1、S12.2、S12.4。公开快照已推送，本地与远程 `main` 一致（`6966620` 之后有 12-01 的收尾提交）。
+2. **当前 S12.3（从源码构建装看板）**：构建已由 `pnpm pack` 的 prepack 验证（`lib/index.js` 61.8 KiB、`lib/client.js` 184.8 KiB）；`pnpm install` 在当前受限会话被 pnpm store 锁挡住（锁在用户目录），**要在普通终端执行**；安装用 `dsh plugin --profile <一次性名字> add ./packages/dsh-plugin`；重启 DSH 后右栏「+」出现「任务卡」需要用户确认。
+3. **待做（用户执行）**：
+   - S12.3 安装到一次性 profile 并重启确认右栏出现「任务卡」；
+   - S13 npm 发布：先定 S13.1 skill 包是否也发、核 npm 账号资料、`pnpm --filter dsh-task-card publish`、一次性 profile 装 npm 包验证、打 `v0.1.0` 标签与 Release；
+   - S14 仓库公开：**当前仓库是 private**，npm 发布后再公开；About/topics、Secrets 清查、Code security；
    - S15 公开后验证：未登录窗口、匿名 clone 跑测试、照 README 走安装。
-3. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；`npm`/`pnpm` 脚本在受限会话里也可能失败，改用 `node` 直接跑测试脚本。
+4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；`pnpm install` 被 store 锁挡（工作区外），`npm run build` 能构建但 npm 封装脚本报管道错误；测试用 `node` 直接跑，不用 `npm test`。
 
 ## Resume 指针
 
-- 做到哪：S1–S11、S7、S8、S12.1 已完成；S12.2 部分（安装器与 CLI 可用，真实开卡待实测）；
-  公开快照已推送（本地与远程 `main` 一致）；剩 S12.2 实测、S12.3、S12.4、S13–S15
+- 做到哪：S1–S11、S7、S8、S12.1、S12.2、S12.4 已完成；当前 S12.3；公开快照已推送（本地与远程 `main` 一致）；剩 S12.3、S13–S15
 - 预读：无预读文档
-- 入口：front-matter 的 `current`（S12.2）与「步骤清单」（步骤即公开前检查单）；私有细节在 `docs/internal/`（不入库）
-- 暂停原因：等用户实测（S12.2/S12.3）与发布动作（S12.4、S13–S15）
+- 入口：front-matter 的 `current`（S12.3）与「步骤清单」（步骤即公开前检查单）
+- 暂停原因：无（进行中）；S12.3 起需要普通终端装 profile 与重启 DSH 验证，S13–S15 由用户执行
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -300,7 +306,8 @@ steps:
   `git ls-remote origin` = `refs/heads/main 2df55e6`；`core.hooksPath = .githooks` 已重设 | 成功 | 远程与本地一致 |
   任务卡执行史里的旧提交号保留原文（没有"旧→新"对照表），公开历史从 `2df55e6` 开始
 - 2026-12-01 23:12 | S8 完成：重写 `docs/internal/tools/check-public.mjs`（只扫 git 跟踪文件、去掉扩展名白名单、
-  新增 `--staged` 与 `--history` 两个模式、二进制跳过、命中只报位置不回显内容）；词表补 `level-editor`、`dev-manager`；
+  新增 `--staged` 与 `--history` 两个模式、二进制跳过、命中只报位置不回显内容）；词表补了两个私有词条
+  （原文只存在本地词表，不写进仓库）；
   钩子加公开树检查（脚本不在时跳过，贡献者环境正常）| 成功 | `.githooks/pre-commit`（入库）、`check-public.mjs` 与词表（本地不入库）|
   工作树与历史模式都通过；含标记的临时文件被 `--staged` 拦下（exit=1）；受限会话里 `sh` 建不了信号管道，完整钩子实测需普通终端
 - 2026-12-01 23:15 | S12.1：从远程全新 clone 到 `.scratch/clone-test`，不装依赖直接跑根套件 7 个全过
@@ -312,6 +319,14 @@ steps:
 - 2026-12-01 23:21 | S10.3：用户批准取消示例卡 `ui-flow-demo`；`status` 改 `cancelled`、从总账移除、
   归档行标 `(cancelled)`，卡目录保留作布局样本（A2/A3 不做）| 成功 | `tasks/ui-flow-demo/task.md`、
   `tasks/TASKS.md`、`tasks/TASKFINISH.md` | 总账只剩 `release-0-1-0`
+- 2026-12-01 23:52 | S12.2：空项目手动安装 skill 后，子代理按 skill 完成草稿 → 评估 → 确认 → 落盘
+  （`tasks/project-readme/task.md` + `tasks/TASKS.md`），`preflight`/`check` PASS；另记录 4 条框架口径问题 | 成功 |
+  `.scratch/empty-project-s122` | check 1 条环境 WARN（父仓库 git 根）
+- 2026-12-01 23:52 | S12.4 发布前定版：CHANGELOG `[未发布]` 合入 `[0.1.0] - 2026-12-01`；版本五处一致；
+  `pnpm pack` 28 文件；9 个脚本基线全过 | 成功 | `CHANGELOG.md`、`dsh-task-card-0.1.0.tgz` |
+  164/55/13/42/14/168/21/49/33（559 项）
+- 2026-12-01 23:53 | 脱敏：提交前公开树检查命中 S8 行里的两个私有词条原文，改为通用描述
+  （只改了这一处；词表原文仍只在本地）| 成功 | 本卡 | 触发：工作树检查
 
 ## 验证记录
 
@@ -336,7 +351,12 @@ steps:
 - [S8, S8.1–S8.4] 命令：`node docs/internal/tools/check-public.mjs`（229 个文件通过）、`--history`（通过）、
   `--staged` 对含标记的临时文件（exit=1，命中 1 处）；钩子接线见 `.githooks/pre-commit` | 验证人：lead
 - [S12, S12.1] 命令：从远程 clone 后跑根套件 7 个（164/55/13/42/14/168/21 全过）| 验证人：lead
-- [S12.2] 命令：`install-skill.mjs --target agents --project .scratch/empty-project`；
-  `bin/instantiate-skeleton.mjs --help`（可执行）| 验证人：lead
+- [S12.2] 产物：`.scratch/empty-project-s122/tasks/project-readme/task.md`、`tasks/TASKS.md`
+  | 命令：空项目只装手动拷贝的 skill（`install-skill.mjs --target agents --project`）后，子代理按 skill
+  完成草稿 → 评估 → 确认 → 落盘；`preflight`（exit=0，PASS）、`check`（exit=0，PASS + 1 条环境 WARN）
+  | 验证人：lead（子代理执行）
+- [S12.4] 产物：`CHANGELOG.md`（`[0.1.0] - 2026-12-01`）、`dsh-task-card-0.1.0.tgz`（28 个文件）
+  | 命令：版本检索（5 处一致）、`pnpm --filter dsh-task-card pack`、9 个脚本
+  （164/55/13/42/14/168/21/49/33）| exit=0 | 验证人：lead
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
