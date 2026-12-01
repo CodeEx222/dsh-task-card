@@ -46,7 +46,7 @@ steps:
 
 ## 步骤清单
 
-- [x] S1 对照现有 skill、task-system 与最新版 planning-with-files，确定七条更新版及来源边界。
+- [x] S1 对照现有 skill、外部规范文档与最新版 planning-with-files，确定七条更新版及来源边界。
 - [x] S2 设计预算与停机规则：区分暂时故障与终止错误；达限后暂停报告。
 - [x] S3 修复 D1–D4 源文档、脚本、配置消费者，并更新 design-v3。
 - [x] S4 更新 skill 使用说明、模板、审核报告及正反例验收材料。

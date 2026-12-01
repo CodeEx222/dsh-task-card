@@ -1,4 +1,15 @@
 #!/bin/sh
 # Local pre-commit gate. No network, no GitHub.
-# Checks only staged task cards; bypass with `git commit --no-verify` if truly needed.
-exec node scripts/check-changed.mjs --staged
+# 1) task-card structure check on staged cards
+# 2) public-tree check (script + denylist live only in the private working tree;
+#    contributors without docs/internal/ get a skip notice instead of a failure)
+# Bypass with `git commit --no-verify` only when you know why.
+set -e
+
+node scripts/check-changed.mjs --staged
+
+if [ -f docs/internal/tools/check-public.mjs ]; then
+  node docs/internal/tools/check-public.mjs --staged
+else
+  echo "check-public: 本地私有脚本不在，跳过（贡献者环境正常）"
+fi
