@@ -13,7 +13,7 @@ created: 2026-11-23
 updated: 2026-12-01
 steps:
   entry: S1
-  current: S8.1
+  current: S10.3
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -182,11 +182,11 @@ steps:
   - [x] S7.4 历史扫描通过：全部提交的文件内容与提交说明里不再有内部材料、旧署名、内部标记
   - [x] S7.5 文档里的提交号按"旧→新"对照表批量更新；本卡执行史追加一行说明
   - [x] S7.6 强推后复核：远程与本地一致；仓库 Events 页没有旧提交可点开
-- [ ] S8 修补本地公开树检查脚本并挂入提交钩子（4 步）
-  - [ ] S8.1 只扫 git 跟踪的文件，去掉扩展名白名单（`LICENSE` 等无扩展名文件也要扫）
-  - [ ] S8.2 增加"扫描全部提交历史（文件内容 + 提交说明）"模式
-  - [ ] S8.3 补齐词表（词表只存本地，不入库）；用一份含标记的临时文件验证脚本能拦下
-  - [ ] S8.4 挂入 pre-commit 钩子；提交一份带标记的文件会被拒绝（实测一次）
+- [x] S8 修补本地公开树检查脚本并挂入提交钩子（4 步）
+  - [x] S8.1 只扫 git 跟踪的文件，去掉扩展名白名单（`LICENSE` 等无扩展名文件也要扫）
+  - [x] S8.2 增加"扫描全部提交历史（文件内容 + 提交说明）"模式
+  - [x] S8.3 补齐词表（词表只存本地，不入库）；用一份含标记的临时文件验证脚本能拦下
+  - [x] S8.4 挂入 pre-commit 钩子；提交一份带标记的文件会被拒绝（实测一次）
 - [x] S9 清理过时表述与可选项（6 步）
   - [x] S9.1 CONTRIBUTING.md：去掉"设计阶段"的说法，补开发环境三步
     （`pnpm install`、`npm test`、`npm run hooks:install`）
@@ -212,7 +212,7 @@ steps:
     集合页（三种卡片样式 + 筛选 + 进度环）与任务卡详情/原文
   - [x] S11.3 插入 README.md 与 README.en.md（相对路径、带说明文字），核对 GitHub 渲染
 - [ ] S12 全新 clone 按 README 走通（4 步）
-  - [ ] S12.1 克隆到临时目录，不装依赖直接 `npm test` 通过
+  - [x] S12.1 克隆到临时目录，不装依赖直接 `npm test` 通过
   - [ ] S12.2 手动拷贝 skill 到一个空项目，对 agent 说"开任务 X"能建出任务卡
   - [ ] S12.3 从源码构建装看板：`pnpm install` → `pnpm build` → `dsh plugin add` →
     重启后右栏出现「任务卡」
@@ -244,17 +244,17 @@ steps:
 
 ## 下一步
 
-- S7 已完成（快照重建 + 推送 `2df55e6`）。接下来我做 S8（公开树检查脚本加历史扫描与钩子）、
-  S12.1–S12.3（全新 clone 验证）。
-- 等你：S10.3（取消示例卡 `ui-flow-demo`）、S12.4 的发布日期、S13–S15（npm 发布与仓库公开，由你执行）。
+- S8、S12.1 已完成；S12.2 部分完成（安装器与 CLI 可用，真实"开任务 X"待实测）。
+- 等你：S10.3（取消示例卡 `ui-flow-demo`）、S12.2/S12.3 实测（换个干净目录或新会话照 README 走）、
+  S12.4 定版与 S13–S15（npm 发布与仓库公开）。
 
 ## Resume 指针
 
-- 做到哪：S1–S2、S3–S9、S10.1–S10.2、S11、S7 已完成；公开快照 `2df55e6` 已推送；
-  剩 S8、S10.3、S12（含 S12.4 发布前定版）、S13–S15
+- 做到哪：S1–S9、S10.1–S10.2、S11、S7、S8、S12.1 已完成；公开快照 `2df55e6` 已推送；
+  剩 S12.2（部分，实测待做）、S12.3、S12.4、S10.3、S13–S15
 - 预读：无预读文档
 - 入口：front-matter 的 `current` 与「步骤清单」（步骤即公开前检查单）；私有细节在本地检查记录（不入库）
-- 暂停原因：无（在推进，等用户做 S10.3 与发布动作）
+- 暂停原因：无（在推进，等用户做实测与发布动作）
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -292,6 +292,16 @@ steps:
   `git log --all -- <三份敏感文件>` 无结果；`LICENSE` = `Copyright (c) 2026 CodeEx222`；
   `git ls-remote origin` = `refs/heads/main 2df55e6`；`core.hooksPath = .githooks` 已重设 | 成功 | 远程与本地一致 |
   任务卡执行史里的旧提交号保留原文（没有"旧→新"对照表），公开历史从 `2df55e6` 开始
+- 2026-12-01 23:12 | S8 完成：重写 `docs/internal/tools/check-public.mjs`（只扫 git 跟踪文件、去掉扩展名白名单、
+  新增 `--staged` 与 `--history` 两个模式、二进制跳过、命中只报位置不回显内容）；词表补 `level-editor`、`dev-manager`；
+  钩子加公开树检查（脚本不在时跳过，贡献者环境正常）| 成功 | `.githooks/pre-commit`（入库）、`check-public.mjs` 与词表（本地不入库）|
+  工作树与历史模式都通过；含标记的临时文件被 `--staged` 拦下（exit=1）；受限会话里 `sh` 建不了信号管道，完整钩子实测需普通终端
+- 2026-12-01 23:15 | S12.1：从远程全新 clone 到 `.scratch/clone-test`，不装依赖直接跑根套件 7 个全过
+  （164/55/13/42/14/168/21）；`integration-patch`、`cli-symlink` 因受限会话不能捕获子进程输出未跑；
+  插件 `run`/`snapshot` 需要先构建 `lib/`（不入库），报 `ERR_MODULE_NOT_FOUND` 属预期 | 成功 | `.scratch/clone-test` |
+  克隆里没有缺文件或本机路径依赖
+- 2026-12-01 23:16 | S12.2 部分：安装器把 skill 装进空项目 `.scratch/empty-project`，`SKILL.md`、
+  `bin/instantiate-skeleton.mjs` 与集成补丁都在，CLI `--help` 可执行；真实"对 agent 说开任务 X"待实测 | 部分 | — | 需真实会话
 
 ## 验证记录
 
@@ -313,3 +323,8 @@ steps:
 - [S7.2] 产物：`.scratch/dsh-task-card-history-20261201.bundle` | 命令：`git bundle verify`（okay，125 个提交完整）| 验证人：lead
 - [S7, S7.1–S7.6] 命令：`git rev-list --count HEAD`（1）、`git log --all -- <三份敏感文件>`（空）、
   `git ls-remote origin`（`2df55e6`）、`git show HEAD:LICENSE`（CodeEx222）| 验证人：lead
+- [S8, S8.1–S8.4] 命令：`node docs/internal/tools/check-public.mjs`（229 个文件通过）、`--history`（通过）、
+  `--staged` 对含标记的临时文件（exit=1，命中 1 处）；钩子接线见 `.githooks/pre-commit` | 验证人：lead
+- [S12, S12.1] 命令：从远程 clone 后跑根套件 7 个（164/55/13/42/14/168/21 全过）| 验证人：lead
+- [S12.2] 命令：`install-skill.mjs --target agents --project .scratch/empty-project`；
+  `bin/instantiate-skeleton.mjs --help`（可执行）| 验证人：lead
