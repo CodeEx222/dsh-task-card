@@ -141,6 +141,13 @@ steps:
   同一源码目录（`link:<本仓库>/packages/dsh-plugin/`）。所以界面出现能证明"源码构建产物可加载
   显示"，但不能单独证明 task-card-src 自己的界面；task-card-src 由 CLI 初始化，只有 `@deepseek-ai/dsh-base` +
   插件，没有 web 界面 bundle，起不了界面。严格隔离的界面验证留给 S13.4（npm 安装）用带 web 的 profile 做
+- 2026-12-02 12:10 S13.3：用户执行 `pnpm --filter dsh-task-card publish` 后，npm 走「暂存发布」：
+  `npm view dsh-task-card version` = `0.0.0-stage`（公开占位版本），registry 元数据写着
+  `Temporary package placeholder for staged publishing`，维护者是用户账号，创建于 12:09:55。真实 `0.1.0`
+  在 npmjs.com 的 Staged Packages 里等维护者用 2FA 批准；批准前占位包不能正常安装。
+  `dsh-task-card-skill` 仍未被占用（registry 404）
+- 2026-12-02 CHANGELOG 的 `## [0.1.0]` 日期由 12-01 改为 12-02（发布当天；npm 包内不含 CHANGELOG，
+  这个改动只影响仓库记录）
 
 ## 关键决策
 
@@ -266,9 +273,10 @@ steps:
 
 1. **已完成**：S1–S12 全部（S12.3 于 12-02 10:50 通过，见 D17）。公开快照已推送，本地与远程 `main` 一致。
 2. **当前 S13 npm 发布（用户执行）**：
-   - S13.1 用户定 skill 包（`dsh-task-card-skill`）是否也发 npm；建议不发、保持 private；
-   - S13.2 npm 账号（用户还没有）：注册、开 2FA、`npm login`、确认账号资料无真名；
-   - S13.3 `pnpm --filter dsh-task-card publish`；
+   - S13.1 用户定 skill 包是否也发 npm；建议不发、保持 private（registry 查过 `dsh-task-card-skill` 仍空）；
+   - S13.2 npm 账号已注册并登录（`pnpm publish` 已成功创建占位包，说明有发布权限）；
+   - S13.3 发布：已进入 npm 暂存队列（公开占位 `0.0.0-stage`），**待维护者在 npmjs.com 的
+     Staged Packages 里用 2FA 批准**；批准后 `npm view dsh-task-card version` 应为 `0.1.0`；
    - S13.4 一次性 profile 验证（要带 web 的 profile 才能看界面）；
    - S13.5 打 `v0.1.0` 标签、发 GitHub Release。
 3. **S14 公开仓库 + S15 公开后验证**：npm 发布成功后再做。
@@ -277,7 +285,7 @@ steps:
 
 ## Resume 指针
 
-- 做到哪：S1–S12 已完成；当前 S13（npm 发布，用户执行）；公开快照已推送（本地与远程 `main` 一致）
+- 做到哪：S1–S12 已完成；S13.3 发布进入 npm 暂存队列（`0.0.0-stage` 占位），待 2FA 批准；当前 S13
 - 预读：无预读文档
 - 入口：front-matter 的 `current`（S13）与「步骤清单」
 - 暂停原因：无（进行中）；S13–S15 由用户执行，S13.1 待用户定 skill 包是否也发布
@@ -344,6 +352,9 @@ steps:
   `dsh plugin --profile task-card-src add ./packages/dsh-plugin`；profile 内 link 与 bundles 均正确，
   重启后右栏出现「任务卡」| 成功 | `packages/dsh-plugin/lib`、profile `task-card-src` |
   界面由 desktop profile 显示（同一源码目录），严格隔离留给 S13.4
+- 2026-12-02 12:12 | S13.3 发布：`pnpm --filter dsh-task-card publish` 进入 npm 暂存队列
+  （公开占位 `0.0.0-stage`），真实 `0.1.0` 待 2FA 批准 | 部分 | npm 占位包、Staged Packages |
+  批准后勾 S13.3
 
 ## 验证记录
 
