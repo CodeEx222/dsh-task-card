@@ -13,7 +13,7 @@ created: 2026-11-23
 updated: 2026-12-01
 steps:
   entry: S1
-  current: S12.3
+  current: S13
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -133,6 +133,14 @@ steps:
 - 2026-12-01 23:52 S12.2 观察：`check` 对这张卡有 1 条环境 WARN——空项目嵌在父仓库工作树里，`check` 把项目根定到父仓库，结论表相对路径解析失败；同一张卡放进独立 git 项目不会有这条告警。另外 DSH 的 skill 工具按会话工作区（父仓库）加载 skill，子代理 cwd 里的副本未被工具识别；两份 22 个文件哈希全同，真实项目里会话工作区就是项目目录，不构成问题
 - 2026-12-01 23:52 S12.4：`CHANGELOG.md` 的 `[未发布]` 段已合入 `[0.1.0]`，标题改为 `## [0.1.0] - 2026-12-01`；版本五处一致（根与两个包的 `package.json`、`SKILL.md` 的 `metadata.version`、CHANGELOG）；重新 `pnpm pack` 为 28 个文件（含 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、`lib/skill/task-card/SKILL.md`、`LICENSE`，不含 `src/`、`tasks/`）；最终基线 9 个脚本 164/55/13/42/14/168/21/49/33 全过（559 项），另 2 个受限脚本（8+2 项）待普通终端
 - 2026-12-01 23:52 S12.2 验证中发现 4 条框架口径问题（发布前不修，建议发布后按 `framework-maintain` 处理）：① `docs` 子命令无配置时按 git 根扫描，与 `config`/`drafts` 按 cwd 的口径不一致，空项目里会扫出父仓库数据；② `projectRootForCard` 的注释说按目录结构匹配，实现无配置时直接按 `.git` 定根；③ `check` 对未确认草稿重复报两条告警，其中一条说"没有 skill 评估记录"，与草稿里确有评估行相矛盾；④ 评估请求模板要求写每个 skill 的说明文件路径，宿主注入的清单只有名字和描述，多数只能写"未取得"
+- 2026-12-02 10:50 S12.3：用户普通终端完成 `pnpm install` / `pnpm build` 与
+  `dsh plugin --profile task-card-src add ./packages/dsh-plugin`；profile `task-card-src` 的
+  `node_modules/dsh-task-card` 是指向 `packages/dsh-plugin` 的 Junction，profile `package.json` 的
+  `dsh.profile.bundles` 与依赖都写着 `dsh-task-card`（`link:` 源码目录）。重启 DSH 后右栏「+」出现「任务卡」
+- 2026-12-02 10:50 S12.3 限制：当前 DSH 会话跑的是 desktop profile（`DSH_PROFILE=desktop`），desktop 也 link
+  同一源码目录（`link:<本仓库>/packages/dsh-plugin/`）。所以界面出现能证明"源码构建产物可加载
+  显示"，但不能单独证明 task-card-src 自己的界面；task-card-src 由 CLI 初始化，只有 `@deepseek-ai/dsh-base` +
+  插件，没有 web 界面 bundle，起不了界面。严格隔离的界面验证留给 S13.4（npm 安装）用带 web 的 profile 做
 
 ## 关键决策
 
@@ -171,6 +179,9 @@ steps:
 - 2026-12-01 | D14 S12.4 定版日期按 2026-12-01（今天）。若实际 npm 发布日不是今天，发布前只改 `CHANGELOG.md` 的 `[0.1.0] - <日期>` 这一行，不改条目内容
 - 2026-12-01 | D15 S12.2 验证中发现 4 条框架口径问题不在发布前修：改动会打乱已定版的内容，还要重跑 168 项与盲判；记入「已验证事实」，发布后按 `framework-maintain` 处理。用户要求现在修再改
 - 2026-12-01 | D16 S12.2 的通过口径：手动拷贝的 skill 在陌生项目里能开出合法卡即算通过。DSH 的 skill 工具按会话工作区加载 skill，子代理 cwd 里的副本不走工具（本仓库测试环境如此），真实项目里会话工作区就是项目目录
+- 2026-12-02 | D17 S12.3 判定通过：安装成功（profile 里 link 与 bundles 都在）+ 重启后右栏出现，两个条件
+  都满足；界面由 desktop profile 显示，但它与 task-card-src 指向同一源码目录，产物相同。记录限制，不重复验证；
+  S13.4 会做一次带 web 的干净 profile 验证
 
 ## 步骤清单
 
@@ -218,10 +229,10 @@ steps:
   - [x] S11.2 截两张图（1600 像素宽，PNG，单张 ≤ 300 KB），存到 `docs/assets/`：
     集合页（三种卡片样式 + 筛选 + 进度环）与任务卡详情/原文
   - [x] S11.3 插入 README.md 与 README.en.md（相对路径、带说明文字），核对 GitHub 渲染
-- [ ] S12 全新 clone 按 README 走通（4 步）
+- [x] S12 全新 clone 按 README 走通（4 步）
   - [x] S12.1 克隆到临时目录，不装依赖直接 `npm test` 通过
   - [x] S12.2 手动拷贝 skill 到一个空项目，对 agent 说"开任务 X"能建出任务卡
-  - [ ] S12.3 从源码构建装看板：`pnpm install` → `pnpm build` → `dsh plugin add` →
+  - [x] S12.3 从源码构建装看板：`pnpm install` → `pnpm build` → `dsh plugin add` →
     重启后右栏出现「任务卡」
   - [x] S12.4 发布前定版：把 CHANGELOG 的 `[未发布]` 段合入 `[0.1.0]`（日期改成发布当天）、
     重核版本一致（三个 `package.json` + `SKILL.md` + CHANGELOG）、重新 `pnpm pack` 核对压缩包清单、
@@ -251,23 +262,25 @@ steps:
 
 ## 下一步
 
-给新会话的交接（2026-12-01 23:52）：
+给新会话的交接（2026-12-02 10:55）：
 
-1. **已完成**：S1–S11、S7、S8、S12.1、S12.2、S12.4。公开快照已推送，本地与远程 `main` 一致（`6966620` 之后有 12-01 的收尾提交）。
-2. **当前 S12.3（从源码构建装看板）**：构建已由 `pnpm pack` 的 prepack 验证（`lib/index.js` 61.8 KiB、`lib/client.js` 184.8 KiB）；`pnpm install` 在当前受限会话被 pnpm store 锁挡住（锁在用户目录），**要在普通终端执行**；安装用 `dsh plugin --profile <一次性名字> add ./packages/dsh-plugin`；重启 DSH 后右栏「+」出现「任务卡」需要用户确认。
-3. **待做（用户执行）**：
-   - S12.3 安装到一次性 profile 并重启确认右栏出现「任务卡」；
-   - S13 npm 发布：先定 S13.1 skill 包是否也发、核 npm 账号资料、`pnpm --filter dsh-task-card publish`、一次性 profile 装 npm 包验证、打 `v0.1.0` 标签与 Release；
-   - S14 仓库公开：**当前仓库是 private**，npm 发布后再公开；About/topics、Secrets 清查、Code security；
-   - S15 公开后验证：未登录窗口、匿名 clone 跑测试、照 README 走安装。
-4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；`pnpm install` 被 store 锁挡（工作区外），`npm run build` 能构建但 npm 封装脚本报管道错误；测试用 `node` 直接跑，不用 `npm test`。
+1. **已完成**：S1–S12 全部（S12.3 于 12-02 10:50 通过，见 D17）。公开快照已推送，本地与远程 `main` 一致。
+2. **当前 S13 npm 发布（用户执行）**：
+   - S13.1 用户定 skill 包（`dsh-task-card-skill`）是否也发 npm；建议不发、保持 private；
+   - S13.2 npm 账号（用户还没有）：注册、开 2FA、`npm login`、确认账号资料无真名；
+   - S13.3 `pnpm --filter dsh-task-card publish`；
+   - S13.4 一次性 profile 验证（要带 web 的 profile 才能看界面）；
+   - S13.5 打 `v0.1.0` 标签、发 GitHub Release。
+3. **S14 公开仓库 + S15 公开后验证**：npm 发布成功后再做。
+4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；`dsh` 的 PowerShell
+   包装脚本在受限会话报管道错误，`dsh --dump-config` 会写 profile 目录被沙箱拒绝；测试用 `node` 直接跑。
 
 ## Resume 指针
 
-- 做到哪：S1–S11、S7、S8、S12.1、S12.2、S12.4 已完成；当前 S12.3；公开快照已推送（本地与远程 `main` 一致）；剩 S12.3、S13–S15
+- 做到哪：S1–S12 已完成；当前 S13（npm 发布，用户执行）；公开快照已推送（本地与远程 `main` 一致）
 - 预读：无预读文档
-- 入口：front-matter 的 `current`（S12.3）与「步骤清单」（步骤即公开前检查单）
-- 暂停原因：无（进行中）；S12.3 起需要普通终端装 profile 与重启 DSH 验证，S13–S15 由用户执行
+- 入口：front-matter 的 `current`（S13）与「步骤清单」
+- 暂停原因：无（进行中）；S13–S15 由用户执行，S13.1 待用户定 skill 包是否也发布
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -327,6 +340,10 @@ steps:
   164/55/13/42/14/168/21/49/33（559 项）
 - 2026-12-01 23:53 | 脱敏：提交前公开树检查命中 S8 行里的两个私有词条原文，改为通用描述
   （只改了这一处；词表原文仍只在本地）| 成功 | 本卡 | 触发：工作树检查
+- 2026-12-02 10:50 | S12.3：用户普通终端 `pnpm install` / `pnpm build` 后
+  `dsh plugin --profile task-card-src add ./packages/dsh-plugin`；profile 内 link 与 bundles 均正确，
+  重启后右栏出现「任务卡」| 成功 | `packages/dsh-plugin/lib`、profile `task-card-src` |
+  界面由 desktop profile 显示（同一源码目录），严格隔离留给 S13.4
 
 ## 验证记录
 
@@ -358,5 +375,8 @@ steps:
 - [S12.4] 产物：`CHANGELOG.md`（`[0.1.0] - 2026-12-01`）、`dsh-task-card-0.1.0.tgz`（28 个文件）
   | 命令：版本检索（5 处一致）、`pnpm --filter dsh-task-card pack`、9 个脚本
   （164/55/13/42/14/168/21/49/33）| exit=0 | 验证人：lead
+- [S12.3] 产物：`packages/dsh-plugin/lib/`；profile `task-card-src` 的 `node_modules/dsh-task-card` 指向
+  `packages/dsh-plugin`，`dsh.profile.bundles` 含 `dsh-task-card` | 命令：
+  `dsh plugin --profile task-card-src add ./packages/dsh-plugin`；重启 DSH | 验证人：用户（安装与界面）+ lead（文件核对）
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
