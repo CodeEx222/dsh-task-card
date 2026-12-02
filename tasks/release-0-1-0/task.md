@@ -148,6 +148,13 @@ steps:
   `dsh-task-card-skill` 仍未被占用（registry 404）
 - 2026-12-02 CHANGELOG 的 `## [0.1.0]` 日期由 12-01 改为 12-02（发布当天；npm 包内不含 CHANGELOG，
   这个改动只影响仓库记录）
+- 2026-12-02 12:13 npm `0.1.0` 已公开：registry `dist-tags.latest = "0.1.0"`，`0.1.0` 的 `fileCount`
+  28、`author` CodeEx222、`homepage` / `repository` 正确；占位 `0.0.0-stage` 仍在，但不影响 `latest`
+- 2026-12-02 12:16 标签 `v0.1.0` 已打（annotated，指向 `e409a0d`）并推送，`git ls-remote --tags origin` 可见
+- 2026-12-02 12:19 S13.4：干净 profile `task-card-npm`（`--from-default-profile web` 生成：
+  `@deepseek-ai/dsh-base` + `@deepseek-ai/dsh-web-app` + `dsh-task-card`）从 registry 安装
+  `dsh-task-card@0.1.0`（非 link），启动本机临时 web 实例；`GET /task-card/snapshot`
+  返回 200，`projectRoot` 解析到本仓库、`ledger` = `tasks/TASKS.md`。界面右栏出现「任务卡」待用户确认
 
 ## 关键决策
 
@@ -189,6 +196,8 @@ steps:
 - 2026-12-02 | D17 S12.3 判定通过：安装成功（profile 里 link 与 bundles 都在）+ 重启后右栏出现，两个条件
   都满足；界面由 desktop profile 显示，但它与 task-card-src 指向同一源码目录，产物相同。记录限制，不重复验证；
   S13.4 会做一次带 web 的干净 profile 验证
+- 2026-12-02 | D18 GitHub Release 由用户在网页创建：本机没有 `gh`、也没有 `GITHUB_TOKEN`；标签已推送，
+  Release 说明取自 CHANGELOG 的 `[0.1.0]` 段
 
 ## 步骤清单
 
@@ -246,8 +255,8 @@ steps:
     记录最终测试基线（9 个脚本的计数）
 - [ ] S13 npm 发布（5 步）——必须排在 S7 之后：包一发布就是公开的
   - [ ] S13.1 用户确认 skill 包是否也发布（不发布则保持 `private`）
-  - [ ] S13.2 npm 账号资料不含真名；`npm login`
-  - [ ] S13.3 `pnpm --filter dsh-task-card publish`（自动构建）；npm 页面显示 `0.1.0`
+  - [x] S13.2 npm 账号资料不含真名；`npm login`
+  - [x] S13.3 `pnpm --filter dsh-task-card publish`（自动构建）；npm 页面显示 `0.1.0`
   - [ ] S13.4 一次性 profile 验证：`dsh plugin --profile <名字> add dsh-task-card` 成功，
     重启后右栏出现「任务卡」
   - [ ] S13.5 打标签 `v0.1.0` 并推送；GitHub Release `v0.1.0`（说明取自 CHANGELOG）
@@ -269,26 +278,23 @@ steps:
 
 ## 下一步
 
-给新会话的交接（2026-12-02 10:55）：
+给新会话的交接（2026-12-02 12:20）：
 
-1. **已完成**：S1–S12 全部（S12.3 于 12-02 10:50 通过，见 D17）。公开快照已推送，本地与远程 `main` 一致。
-2. **当前 S13 npm 发布（用户执行）**：
-   - S13.1 用户定 skill 包是否也发 npm；建议不发、保持 private（registry 查过 `dsh-task-card-skill` 仍空）；
-   - S13.2 npm 账号已注册并登录（`pnpm publish` 已成功创建占位包，说明有发布权限）；
-   - S13.3 发布：已进入 npm 暂存队列（公开占位 `0.0.0-stage`），**待维护者在 npmjs.com 的
-     Staged Packages 里用 2FA 批准**；批准后 `npm view dsh-task-card version` 应为 `0.1.0`；
-   - S13.4 一次性 profile 验证（要带 web 的 profile 才能看界面）；
-   - S13.5 打 `v0.1.0` 标签、发 GitHub Release。
-3. **S14 公开仓库 + S15 公开后验证**：npm 发布成功后再做。
-4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；`dsh` 的 PowerShell
-   包装脚本在受限会话报管道错误，`dsh --dump-config` 会写 profile 目录被沙箱拒绝；测试用 `node` 直接跑。
+1. **已完成**：S1–S12 全部；S13.2、S13.3 完成（npm `0.1.0` 已公开）；标签 `v0.1.0` 已推送。
+2. **当前收尾两件**：
+   - S13.4：干净 profile `task-card-npm` 已从 registry 装好 `0.1.0`，临时 web 实例已启动
+     （本机端口与一次性 token 不记录），host 路由已验证 200；**等用户在浏览器里确认右栏「+」→「任务卡」**；
+   - S13.5：GitHub Release 待用户在网页创建（本机没有 `gh`、没有 token，D18）；说明取自 CHANGELOG `[0.1.0]`。
+3. **之后**：S14 公开仓库（Danger Zone → Public）、S15 公开后验证（未登录窗口、匿名 clone 跑测试、照 README 装）。
+4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；写 DSH profile 目录
+   需要完全权限；`dsh` 的 PowerShell 包装脚本在受限会话报管道错误，直接用 `node <dsh>/lib/bin.js`。
 
 ## Resume 指针
 
-- 做到哪：S1–S12 已完成；S13.3 发布进入 npm 暂存队列（`0.0.0-stage` 占位），待 2FA 批准；当前 S13
+- 做到哪：S1–S13.3 已完成；S13.4 命令行部分已过、界面待用户确认；S13.5 标签已推、Release 待建
 - 预读：无预读文档
 - 入口：front-matter 的 `current`（S13）与「步骤清单」
-- 暂停原因：无（进行中）；S13–S15 由用户执行，S13.1 待用户定 skill 包是否也发布
+- 暂停原因：无（进行中）；S13.4 界面确认与 S13.5 Release 由用户完成，S14–S15 随后
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -355,6 +361,10 @@ steps:
 - 2026-12-02 12:12 | S13.3 发布：`pnpm --filter dsh-task-card publish` 进入 npm 暂存队列
   （公开占位 `0.0.0-stage`），真实 `0.1.0` 待 2FA 批准 | 部分 | npm 占位包、Staged Packages |
   批准后勾 S13.3
+- 2026-12-02 12:16 | S13.3/S13.5：npm `0.1.0` 已公开（`latest`）；标签 `v0.1.0` 打好并推送 | 成功 |
+  npm registry、`v0.1.0` | GitHub Release 待网页创建（D18）
+- 2026-12-02 12:19 | S13.4 部分：干净 profile `task-card-npm` 从 registry 装 `dsh-task-card@0.1.0`
+  并启动 web 实例，`GET /task-card/snapshot` 200 | 部分 | `task-card-npm` | 右栏待用户确认
 
 ## 验证记录
 
@@ -389,5 +399,14 @@ steps:
 - [S12.3] 产物：`packages/dsh-plugin/lib/`；profile `task-card-src` 的 `node_modules/dsh-task-card` 指向
   `packages/dsh-plugin`，`dsh.profile.bundles` 含 `dsh-task-card` | 命令：
   `dsh plugin --profile task-card-src add ./packages/dsh-plugin`；重启 DSH | 验证人：用户（安装与界面）+ lead（文件核对）
+- [S13.2] 命令：`pnpm --filter dsh-task-card publish` 成功（证明已登录、有发布权限）；账号资料无真名需用户
+  在注册时自行确认 | 验证人：用户
+- [S13.3] 命令：`pnpm --filter dsh-task-card publish`（用户执行）→ npm 暂存发布 → 批准后公开；
+  registry `dist-tags.latest = 0.1.0`、`fileCount` 28、`author` CodeEx222 | 验证人：用户（发布）+ lead（registry 核对）
+- [S13.5] 命令：`git tag -a v0.1.0 && git push origin v0.1.0`；`git ls-remote --tags origin` 可见
+  | 验证人：lead；GitHub Release 待用户在网页创建
+- [S13.4] 产物：profile `task-card-npm`（registry 安装 `dsh-task-card@0.1.0`，非 link）| 命令：
+  `dsh task-card-npm --from-default-profile web`、`dsh plugin --profile task-card-npm add dsh-task-card`、
+  `GET /task-card/snapshot`（200，快照解析到本仓库）| 验证人：lead（命令行）；界面右栏待用户确认
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
