@@ -23,3 +23,4 @@
 | flow-yaml-write-timing | flow.yaml 开卡时写不写、由谁写：几处文档说法不一，统一成一个 | 2026-12-01 | tasks/flow-yaml-write-timing/ | 契约 v4.4（§6 写入时机）+ workflows §2 + SKILL.md + state-patch（patch-version 0.2）+ design-v3 §3.5/§4.3/遗留问题 + CHANGELOG + tests/consistency.mjs 一条断言；对照表 flow-yaml-statements.md、判卷报告 blind-judge-7.md |
 | skill-eval-report-format | 评估结论报给用户时没有统一格式：加一份呈报模板，先定模板再改规则 | 2026-12-01 | tasks/skill-eval-report-format/ | templates/skill-eval-report.md（七段，只用于开卡确认步骤）+ gate-rules §1c 第 4 步 + SKILL.md 动作表与模板清单 + design-v3 第十三节 §5/§8 + CHANGELOG/README；定稿回放与材料在卡目录 |
 | ui-flow-demo | 示例：复杂流程布局（看板预览用，可删） | 2026-12-01 (cancelled) | tasks/ui-flow-demo/ | —（示例卡，用户批准取消；A2/A3 未做，卡目录保留作布局样本） |
+| release-0-1-0 | 发布 0.1.0：清理公开内容、准备 npm 发布并公开仓库 | 2026-12-02 | tasks/release-0-1-0/ | npm `dsh-task-card@0.1.0` + `v0.1.0` 标签与 Release + 公开仓库（历史重建、S15 验证通过） |

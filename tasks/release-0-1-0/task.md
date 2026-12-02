@@ -1,7 +1,7 @@
 ---
 id: release-0-1-0
 title: 发布 0.1.0：清理公开内容、准备 npm 发布并公开仓库
-status: active
+status: done
 category: release
 parent:
 blocked-by: []
@@ -10,10 +10,10 @@ docs: []
 priority: high
 scale: M
 created: 2026-11-23
-updated: 2026-12-01
+updated: 2026-12-02
 steps:
   entry: S1
-  current: S14
+  current: end
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -93,7 +93,7 @@ steps:
 - [x] A5 `npm test`、构建、类型检查全部 exit 0
 - [x] A6 npm 发布后，一次性 profile 执行 `dsh plugin --profile <名字> add dsh-task-card` 成功，
   右栏「+」出现「任务卡」（证据：用户确认）
-- [ ] A7 仓库公开后：未登录窗口可访问；匿名 clone 后 `npm test` exit 0；
+- [x] A7 仓库公开后：未登录窗口可访问；匿名 clone 后 `npm test` exit 0；
   照 README 走通 skill 手动拷贝与看板安装（证据：用户确认）
 - [x] A8 全部 git 历史不含内部材料与个人署名（证据：历史扫描通过）
 
@@ -172,6 +172,9 @@ steps:
   当前状态四处改为已公开）
 - 2026-12-02 12:40 S15.3：npm 安装路径已在 S13.4 用同一份 README 命令验证（干净 profile 从 registry
   装 `0.1.0`、右栏出现「任务卡」），公开后 README 未改动，不重复做
+- 2026-12-02 13:20 S15.1/S15.4 用户确认：未登录窗口看首页正常（README 渲染、MIT、截图可见、无 404）；
+  Security 页无告警（公开后 Secret scanning 已启用）、Events 页无旧提交；S14.3 清查与 S14.4 安全项也正常
+- 2026-12-02 13:20 关单：用户批准（"都正常"）；A1–A8 全勾、验证记录齐全；S1–S15 全部完成
 
 ## 关键决策
 
@@ -284,21 +287,21 @@ steps:
   - [x] S13.4 一次性 profile 验证：`dsh plugin --profile <名字> add dsh-task-card` 成功，
     重启后右栏出现「任务卡」
   - [x] S13.5 打标签 `v0.1.0` 并推送；GitHub Release `v0.1.0`（说明取自 CHANGELOG）
-- [ ] S14 GitHub 设置与公开（5 步）——前置：S7–S13 全部完成
+- [x] S14 GitHub 设置与公开（5 步）——前置：S7–S13 全部完成
   - [x] S14.1 公开前总复核：本卡前面的步骤全部勾选，A1–A8 可核对的证据齐全
   - [x] S14.2 About 填描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、
     `text-first`）；Issues 开、Wiki 关
-  - [ ] S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；
+  - [x] S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；
     GitHub 个人资料的姓名字段不含真名
-  - [ ] S14.4 Code security：Secret scanning、Push protection、Dependabot alerts 已开启
+  - [x] S14.4 Code security：Secret scanning、Push protection、Dependabot alerts 已开启
   - [x] S14.5 Danger Zone → Change visibility → Public
-- [ ] S15 公开后验证（6 步）——用未登录的浏览器窗口
-  - [ ] S15.1 仓库首页：README 渲染正常、显示 MIT、截图可见、没有 404
+- [x] S15 公开后验证（6 步）——用未登录的浏览器窗口
+  - [x] S15.1 仓库首页：README 渲染正常、显示 MIT、截图可见、没有 404
   - [x] S15.2 匿名 clone 后 `npm test` 通过；仓库内搜索内部标记与旧署名 → 0 结果
   - [x] S15.3 照公开后的 README 走一遍 npm 直接安装
-  - [ ] S15.4 Security 页没有告警；Events 页没有旧提交可点开
+  - [x] S15.4 Security 页没有告警；Events 页没有旧提交可点开
   - [x] S15.5 作废"仓库保持私有"的旧说法（AGENTS.md 与本地记录同步）
-  - [ ] S15.6 用户确认后关单归档
+  - [x] S15.6 用户确认后关单归档
 
 ## 下一步
 
@@ -401,6 +404,9 @@ steps:
   成功 | `.scratch/clone-public-20261202` | 2 个受限脚本需普通终端
 - 2026-12-02 12:40 | S15.3/S15.5：npm 安装复用 S13.4 证据；AGENTS 私有说法已作废 | 成功 | `AGENTS.md` |
   余 S15.1 视觉确认、S15.4、S15.6
+- 2026-12-02 13:20 | S15.1/S15.4 用户确认正常；S15.6 关单：用户批准、状态改 `done`、总账行移入归档表 |
+  成功 | `tasks/release-0-1-0/task.md`、`tasks/TASKS.md`、`tasks/TASKFINISH.md` |
+  产物去向：npm `dsh-task-card@0.1.0` + `v0.1.0` Release + 公开仓库
 
 ## 验证记录
 
@@ -454,5 +460,8 @@ steps:
 - [S15.3] 复用 S13.4 证据（同一份 README 安装命令、干净 profile 装 `0.1.0`、右栏出现「任务卡」）
   | 验证人：用户 + lead
 - [S15.5] 产物：`AGENTS.md`（决策 2、待定问题、下一步、当前状态四处）| 验证人：lead
+- [S15.1, S15.4] 用户：未登录窗口首页正常（README / MIT / 截图 / 无 404）；Security 页无告警、
+  Events 页无旧提交 | 验证人：用户
+- [S15, S15.6] 用户批准关单（"都正常"）；A1–A8 全勾、验证记录齐全 | 验证人：用户 + lead
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
