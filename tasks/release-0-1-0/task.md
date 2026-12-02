@@ -162,6 +162,16 @@ steps:
 - 2026-12-02 12:27 S13.1：用户明确确认 skill 随插件包一起发布（装插件即注册、可直接使用），独立 skill 包
   `dsh-task-card-skill` 不发布、保持 `private`；与当前实现一致（`registerBundledSkill` 在 `apply()` 里注册，
   包内 `lib/skill/task-card/` 全套随包分发）
+- 2026-12-02 12:38 S15.1：GitHub API 确认 `visibility=public`、`license=MIT`、`topics` 五个、
+  `has_issues=true`、`has_wiki=false`、`default_branch=main`；`docs/assets` 三张图均存在
+  （240 KB / 135 KB / 92 KB）
+- 2026-12-02 12:38 S15.2：用 `http.sslBackend=openssl` 匿名 clone（本机 schannel 在受限会话不可用）
+  到 `.scratch/clone-public-20261202`；根套件 7 个脚本全过（164/55/13/42/14/168/21）；
+  用本地词表扫 229 个跟踪文件 0 命中
+- 2026-12-02 12:40 S15.5：`AGENTS.md` 已作废"保持私有"的旧说法（决策 2、待定问题、下一步、
+  当前状态四处改为已公开）
+- 2026-12-02 12:40 S15.3：npm 安装路径已在 S13.4 用同一份 README 命令验证（干净 profile 从 registry
+  装 `0.1.0`、右栏出现「任务卡」），公开后 README 未改动，不重复做
 
 ## 关键决策
 
@@ -209,6 +219,9 @@ steps:
   `lib/skill/task-card/`，`apply()` 用 `ctx.inject(['skills'])` + `ctx.skills.register()` 注册，装插件即可用；
   独立的 `dsh-task-card-skill` 包不发布、保持 `private`。项目内同名 skill 优先级更高（会覆盖内置版本），
   这是设计
+- 2026-12-02 | D20 S15.2 的匿名 clone 用 `git -c http.sslBackend=openssl`：本机 schannel 在受限会话
+  报 `SEC_E_NO_CREDENTIALS`，这是本机环境问题，不影响外部用户；关闭全局配置（`GIT_CONFIG_GLOBAL`）
+  确保真的不带本机凭证
 
 ## 步骤清单
 
@@ -273,43 +286,41 @@ steps:
   - [x] S13.5 打标签 `v0.1.0` 并推送；GitHub Release `v0.1.0`（说明取自 CHANGELOG）
 - [ ] S14 GitHub 设置与公开（5 步）——前置：S7–S13 全部完成
   - [x] S14.1 公开前总复核：本卡前面的步骤全部勾选，A1–A8 可核对的证据齐全
-  - [ ] S14.2 About 填描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、
+  - [x] S14.2 About 填描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、
     `text-first`）；Issues 开、Wiki 关
   - [ ] S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；
     GitHub 个人资料的姓名字段不含真名
   - [ ] S14.4 Code security：Secret scanning、Push protection、Dependabot alerts 已开启
-  - [ ] S14.5 Danger Zone → Change visibility → Public
+  - [x] S14.5 Danger Zone → Change visibility → Public
 - [ ] S15 公开后验证（6 步）——用未登录的浏览器窗口
   - [ ] S15.1 仓库首页：README 渲染正常、显示 MIT、截图可见、没有 404
-  - [ ] S15.2 匿名 clone 后 `npm test` 通过；仓库内搜索内部标记与旧署名 → 0 结果
-  - [ ] S15.3 照公开后的 README 走一遍 npm 直接安装
+  - [x] S15.2 匿名 clone 后 `npm test` 通过；仓库内搜索内部标记与旧署名 → 0 结果
+  - [x] S15.3 照公开后的 README 走一遍 npm 直接安装
   - [ ] S15.4 Security 页没有告警；Events 页没有旧提交可点开
-  - [ ] S15.5 作废"仓库保持私有"的旧说法（AGENTS.md 与本地记录同步）
+  - [x] S15.5 作废"仓库保持私有"的旧说法（AGENTS.md 与本地记录同步）
   - [ ] S15.6 用户确认后关单归档
 
 ## 下一步
 
-给新会话的交接（2026-12-02 12:25）：
+给新会话的交接（2026-12-02 12:45）：
 
-1. **已完成**：S1–S13 全部（S13.4 / S13.5 由用户 12:22 确认）；npm `0.1.0` 已公开，`v0.1.0` 标签与
-   Release 已建；S14.1 公开前复核通过（A1–A6、A8 证据齐全，A7 留给 S15）。
-2. **当前 S14 GitHub 设置与公开（用户在网页执行）**：
-   - S14.2 About：描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、`text-first`）；
-     Issues 开、Wiki 关；
-   - S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；GitHub 个人资料姓名字段不含真名；
-   - S14.4 Code security：Secret scanning、Push protection、Dependabot alerts 已开启；
-   - S14.5 Danger Zone → Change visibility → Public。
-3. **S15 公开后验证**：未登录窗口访问、匿名 clone 后跑测试、照 README 走 npm 安装；仓库内搜索内部标记与
-   旧署名 → 0 结果；Security 页无告警；Events 页无旧提交。
+1. **已完成**：S1–S14.2、S14.5、S15.2、S15.3、S15.5；npm `0.1.0` 已发布、仓库已公开（2026-12-02）；
+   匿名 clone 后根套件 7 个脚本全过、词表扫描 0 命中。
+2. **当前 S15 收尾，剩三件**：
+   - S15.1 视觉确认：用户用未登录窗口看仓库首页（README 渲染、MIT、三张截图可见、无 404）；
+   - S15.4：用户看 Security 页没有告警（公开后 Secret scanning 自动启用）、Events 页没有旧提交可点开；
+   - S15.6：用户确认后关单归档（卡状态改 `done`、总账行移入 `tasks/TASKFINISH.md`）。
+3. **待用户顺带确认**：S14.3 的 Secrets / Deploy keys / Webhooks / 协作者清查、S14.4 的 Dependabot alerts、
+   公开后 Secret scanning / Push protection 状态（这两步在 private 时开不全，公开后回看一遍再勾）。
 4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；写 DSH profile 目录
-   需要完全权限；`dsh` 的 PowerShell 包装脚本在受限会话报管道错误，直接用 `node <dsh>/lib/bin.js`。
+   需要完全权限；本机 schannel 在受限会话不可用，匿名 clone 用 `-c http.sslBackend=openssl` 并关闭全局配置。
 
 ## Resume 指针
 
-- 做到哪：S1–S14.1 已完成；当前 S14.2–S14.5（用户在 GitHub 网页操作）
+- 做到哪：S1–S14.2、S14.5、S15.2、S15.3、S15.5 完成；剩 S14.3/S14.4 回看、S15.1 视觉确认、S15.4、S15.6 关单
 - 预读：无预读文档
-- 入口：front-matter 的 `current`（S14）与「步骤清单」
-- 暂停原因：无（进行中）；S14.2–S14.5 与 S15 需要用户在 GitHub 网页操作
+- 入口：front-matter 的 `current`（S15）与「步骤清单」
+- 暂停原因：无（进行中）；S15.1 的视觉确认、S15.4 的页面检查、S15.6 关单需要用户
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -386,6 +397,10 @@ steps:
 - 2026-12-02 12:24 | S14.1 公开前复核：S1–S13 全勾、A1–A6/A8 证据齐全 | 成功 | 本卡 | A7 留 S15
 - 2026-12-02 12:27 | S13.1 定案：skill 随插件包发布（内嵌 + 注册），独立 skill 包保持 private（用户确认）|
   成功 | `packages/dsh-plugin/src/host/skill.ts` | 与当前实现一致
+- 2026-12-02 12:38 | S15.1/S15.2：公开 API 核对通过；匿名 clone 后 7 个脚本全过、词表扫描 0 命中 |
+  成功 | `.scratch/clone-public-20261202` | 2 个受限脚本需普通终端
+- 2026-12-02 12:40 | S15.3/S15.5：npm 安装复用 S13.4 证据；AGENTS 私有说法已作废 | 成功 | `AGENTS.md` |
+  余 S15.1 视觉确认、S15.4、S15.6
 
 ## 验证记录
 
@@ -431,5 +446,13 @@ steps:
   `GET /task-card/snapshot`（200，快照解析到本仓库）| 验证人：lead（命令行）；界面右栏待用户确认
 - [S13.4] 命令：用户浏览器打开干净 profile 的临时实例，右栏「+」→「任务卡」可见 | 验证人：用户
 - [S13.5] 用户确认 GitHub Release `v0.1.0` 已发布 | 验证人：用户
+- [S15.1] 命令：GitHub API `repos/CodeEx222/dsh-task-card`（`visibility=public`、`license=MIT`、
+  `topics` 5 个、`has_issues=true`、`has_wiki=false`）、`contents/docs/assets`（三张图存在）
+  | 验证人：lead；README 渲染与截图可见待用户看
+- [S15.2] 命令：匿名 clone（`http.sslBackend=openssl`）后跑根套件 7 个（164/55/13/42/14/168/21）；
+  本地词表扫 229 个跟踪文件 0 命中 | 验证人：lead
+- [S15.3] 复用 S13.4 证据（同一份 README 安装命令、干净 profile 装 `0.1.0`、右栏出现「任务卡」）
+  | 验证人：用户 + lead
+- [S15.5] 产物：`AGENTS.md`（决策 2、待定问题、下一步、当前状态四处）| 验证人：lead
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
