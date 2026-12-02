@@ -13,7 +13,7 @@ created: 2026-11-23
 updated: 2026-12-01
 steps:
   entry: S1
-  current: S13
+  current: S14
   S1: {from: task, required: true, next: S2}
   S2: {from: task, required: true, next: S2.1}
   S2.1: {from: task, next: S2.2}
@@ -91,7 +91,7 @@ steps:
 - [x] A4 插件压缩包（`pnpm pack`）含 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、
   `lib/skill/task-card/SKILL.md`、`LICENSE`，不含 `src/`、`tasks/`
 - [x] A5 `npm test`、构建、类型检查全部 exit 0
-- [ ] A6 npm 发布后，一次性 profile 执行 `dsh plugin --profile <名字> add dsh-task-card` 成功，
+- [x] A6 npm 发布后，一次性 profile 执行 `dsh plugin --profile <名字> add dsh-task-card` 成功，
   右栏「+」出现「任务卡」（证据：用户确认）
 - [ ] A7 仓库公开后：未登录窗口可访问；匿名 clone 后 `npm test` exit 0；
   照 README 走通 skill 手动拷贝与看板安装（证据：用户确认）
@@ -155,6 +155,12 @@ steps:
   `@deepseek-ai/dsh-base` + `@deepseek-ai/dsh-web-app` + `dsh-task-card`）从 registry 安装
   `dsh-task-card@0.1.0`（非 link），启动本机临时 web 实例；`GET /task-card/snapshot`
   返回 200，`projectRoot` 解析到本仓库、`ledger` = `tasks/TASKS.md`。界面右栏出现「任务卡」待用户确认
+- 2026-12-02 12:22 S13.4 通过：用户在干净 profile `task-card-npm` 的临时 web 实例里确认右栏「+」→「任务卡」
+  可见；临时实例已关闭
+- 2026-12-02 12:22 S13.5 通过：用户确认 GitHub Release `v0.1.0` 已创建（说明取自 CHANGELOG）
+- 2026-12-02 12:24 S14.1 复核：S1–S13 全部步骤已勾；A1–A6、A8 证据齐全；A7 属于公开后的验证，按计划留给 S15
+- 2026-12-02 12:24 S13.1：skill 包按建议保持 `private`（只发布了插件包 `dsh-task-card`；registry 查
+  `dsh-task-card-skill` 仍 404）；用户未提出要发
 
 ## 关键决策
 
@@ -253,15 +259,15 @@ steps:
   - [x] S12.4 发布前定版：把 CHANGELOG 的 `[未发布]` 段合入 `[0.1.0]`（日期改成发布当天）、
     重核版本一致（三个 `package.json` + `SKILL.md` + CHANGELOG）、重新 `pnpm pack` 核对压缩包清单、
     记录最终测试基线（9 个脚本的计数）
-- [ ] S13 npm 发布（5 步）——必须排在 S7 之后：包一发布就是公开的
-  - [ ] S13.1 用户确认 skill 包是否也发布（不发布则保持 `private`）
+- [x] S13 npm 发布（5 步）——必须排在 S7 之后：包一发布就是公开的
+  - [x] S13.1 用户确认 skill 包是否也发布（不发布则保持 `private`）
   - [x] S13.2 npm 账号资料不含真名；`npm login`
   - [x] S13.3 `pnpm --filter dsh-task-card publish`（自动构建）；npm 页面显示 `0.1.0`
-  - [ ] S13.4 一次性 profile 验证：`dsh plugin --profile <名字> add dsh-task-card` 成功，
+  - [x] S13.4 一次性 profile 验证：`dsh plugin --profile <名字> add dsh-task-card` 成功，
     重启后右栏出现「任务卡」
-  - [ ] S13.5 打标签 `v0.1.0` 并推送；GitHub Release `v0.1.0`（说明取自 CHANGELOG）
+  - [x] S13.5 打标签 `v0.1.0` 并推送；GitHub Release `v0.1.0`（说明取自 CHANGELOG）
 - [ ] S14 GitHub 设置与公开（5 步）——前置：S7–S13 全部完成
-  - [ ] S14.1 公开前总复核：本卡前面的步骤全部勾选，A1–A8 可核对的证据齐全
+  - [x] S14.1 公开前总复核：本卡前面的步骤全部勾选，A1–A8 可核对的证据齐全
   - [ ] S14.2 About 填描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、
     `text-first`）；Issues 开、Wiki 关
   - [ ] S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；
@@ -278,23 +284,27 @@ steps:
 
 ## 下一步
 
-给新会话的交接（2026-12-02 12:20）：
+给新会话的交接（2026-12-02 12:25）：
 
-1. **已完成**：S1–S12 全部；S13.2、S13.3 完成（npm `0.1.0` 已公开）；标签 `v0.1.0` 已推送。
-2. **当前收尾两件**：
-   - S13.4：干净 profile `task-card-npm` 已从 registry 装好 `0.1.0`，临时 web 实例已启动
-     （本机端口与一次性 token 不记录），host 路由已验证 200；**等用户在浏览器里确认右栏「+」→「任务卡」**；
-   - S13.5：GitHub Release 待用户在网页创建（本机没有 `gh`、没有 token，D18）；说明取自 CHANGELOG `[0.1.0]`。
-3. **之后**：S14 公开仓库（Danger Zone → Public）、S15 公开后验证（未登录窗口、匿名 clone 跑测试、照 README 装）。
+1. **已完成**：S1–S13 全部（S13.4 / S13.5 由用户 12:22 确认）；npm `0.1.0` 已公开，`v0.1.0` 标签与
+   Release 已建；S14.1 公开前复核通过（A1–A6、A8 证据齐全，A7 留给 S15）。
+2. **当前 S14 GitHub 设置与公开（用户在网页执行）**：
+   - S14.2 About：描述与 topics（`deepseek-harness`、`dsh-plugin`、`task-card`、`markdown`、`text-first`）；
+     Issues 开、Wiki 关；
+   - S14.3 清查 Secrets / Deploy keys / Webhooks / GitHub Apps / 协作者；GitHub 个人资料姓名字段不含真名；
+   - S14.4 Code security：Secret scanning、Push protection、Dependabot alerts 已开启；
+   - S14.5 Danger Zone → Change visibility → Public。
+3. **S15 公开后验证**：未登录窗口访问、匿名 clone 后跑测试、照 README 走 npm 安装；仓库内搜索内部标记与
+   旧署名 → 0 结果；Security 页无告警；Events 页无旧提交。
 4. **环境注意**：受限会话里提交钩子起不来（`sh` 建不了信号管道），提交用 `--no-verify`；写 DSH profile 目录
    需要完全权限；`dsh` 的 PowerShell 包装脚本在受限会话报管道错误，直接用 `node <dsh>/lib/bin.js`。
 
 ## Resume 指针
 
-- 做到哪：S1–S13.3 已完成；S13.4 命令行部分已过、界面待用户确认；S13.5 标签已推、Release 待建
+- 做到哪：S1–S14.1 已完成；当前 S14.2–S14.5（用户在 GitHub 网页操作）
 - 预读：无预读文档
-- 入口：front-matter 的 `current`（S13）与「步骤清单」
-- 暂停原因：无（进行中）；S13.4 界面确认与 S13.5 Release 由用户完成，S14–S15 随后
+- 入口：front-matter 的 `current`（S14）与「步骤清单」
+- 暂停原因：无（进行中）；S14.2–S14.5 与 S15 需要用户在 GitHub 网页操作
 - 读取提示：步骤多，必读区超过 100 行预算；先读 `current`、「下一步」和当前步骤附近的条目
 
 ## 执行史
@@ -365,6 +375,10 @@ steps:
   npm registry、`v0.1.0` | GitHub Release 待网页创建（D18）
 - 2026-12-02 12:19 | S13.4 部分：干净 profile `task-card-npm` 从 registry 装 `dsh-task-card@0.1.0`
   并启动 web 实例，`GET /task-card/snapshot` 200 | 部分 | `task-card-npm` | 右栏待用户确认
+- 2026-12-02 12:22 | S13.4 通过：用户在干净 profile 的临时实例确认右栏「任务卡」可见；临时实例已关 | 成功 |
+  `task-card-npm` | —
+- 2026-12-02 12:22 | S13.5 通过：用户确认 Release `v0.1.0` 已建 | 成功 | GitHub Releases | —
+- 2026-12-02 12:24 | S14.1 公开前复核：S1–S13 全勾、A1–A6/A8 证据齐全 | 成功 | 本卡 | A7 留 S15
 
 ## 验证记录
 
@@ -408,5 +422,7 @@ steps:
 - [S13.4] 产物：profile `task-card-npm`（registry 安装 `dsh-task-card@0.1.0`，非 link）| 命令：
   `dsh task-card-npm --from-default-profile web`、`dsh plugin --profile task-card-npm add dsh-task-card`、
   `GET /task-card/snapshot`（200，快照解析到本仓库）| 验证人：lead（命令行）；界面右栏待用户确认
+- [S13.4] 命令：用户浏览器打开干净 profile 的临时实例，右栏「+」→「任务卡」可见 | 验证人：用户
+- [S13.5] 用户确认 GitHub Release `v0.1.0` 已发布 | 验证人：用户
 - [S10, S10.3] 命令：`node instantiate-skeleton.mjs check tasks/ui-flow-demo/task.md`（PASS，10 步）；
   总账 1 行、归档行含 `(cancelled)` | 验证人：lead
