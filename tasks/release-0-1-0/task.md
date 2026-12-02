@@ -159,8 +159,9 @@ steps:
   可见；临时实例已关闭
 - 2026-12-02 12:22 S13.5 通过：用户确认 GitHub Release `v0.1.0` 已创建（说明取自 CHANGELOG）
 - 2026-12-02 12:24 S14.1 复核：S1–S13 全部步骤已勾；A1–A6、A8 证据齐全；A7 属于公开后的验证，按计划留给 S15
-- 2026-12-02 12:24 S13.1：skill 包按建议保持 `private`（只发布了插件包 `dsh-task-card`；registry 查
-  `dsh-task-card-skill` 仍 404）；用户未提出要发
+- 2026-12-02 12:27 S13.1：用户明确确认 skill 随插件包一起发布（装插件即注册、可直接使用），独立 skill 包
+  `dsh-task-card-skill` 不发布、保持 `private`；与当前实现一致（`registerBundledSkill` 在 `apply()` 里注册，
+  包内 `lib/skill/task-card/` 全套随包分发）
 
 ## 关键决策
 
@@ -204,6 +205,10 @@ steps:
   S13.4 会做一次带 web 的干净 profile 验证
 - 2026-12-02 | D18 GitHub Release 由用户在网页创建：本机没有 `gh`、也没有 `GITHUB_TOKEN`；标签已推送，
   Release 说明取自 CHANGELOG 的 `[0.1.0]` 段
+- 2026-12-02 | D19 skill 分发最终定案（用户 12:27 确认）：skill **随插件包一起发布**——构建时复制进
+  `lib/skill/task-card/`，`apply()` 用 `ctx.inject(['skills'])` + `ctx.skills.register()` 注册，装插件即可用；
+  独立的 `dsh-task-card-skill` 包不发布、保持 `private`。项目内同名 skill 优先级更高（会覆盖内置版本），
+  这是设计
 
 ## 步骤清单
 
@@ -379,6 +384,8 @@ steps:
   `task-card-npm` | —
 - 2026-12-02 12:22 | S13.5 通过：用户确认 Release `v0.1.0` 已建 | 成功 | GitHub Releases | —
 - 2026-12-02 12:24 | S14.1 公开前复核：S1–S13 全勾、A1–A6/A8 证据齐全 | 成功 | 本卡 | A7 留 S15
+- 2026-12-02 12:27 | S13.1 定案：skill 随插件包发布（内嵌 + 注册），独立 skill 包保持 private（用户确认）|
+  成功 | `packages/dsh-plugin/src/host/skill.ts` | 与当前实现一致
 
 ## 验证记录
 
