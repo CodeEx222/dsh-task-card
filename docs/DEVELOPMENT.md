@@ -24,13 +24,14 @@
 ├── integrations/              # 可选集成（P2）
 ├── tests/                     # 契约测试与单元测试
 ├── scripts/                   # 构建/发布辅助脚本
-└── .github/                   # issue/PR 模板（默认不用；本地门禁见下）
+└── .github/                   # issue/PR 模板 + 发布 workflow（不放 PR 检查）
 ```
 
 ## 本地门禁（默认，不依赖 GitHub）
 
-本项目默认本地开发：不使用 GitHub Actions、不推送 CI；`.github/` 只保留 issue/PR 模板，
-除非用户明确要求，不修改其中的 workflow。
+本项目默认本地开发，不跑 PR 检查；GitHub Actions 只有一条发布流水线
+（`.github/workflows/release-publish.yml`，见「发布」）。除此之外 `.github/` 只保留 issue/PR 模板，
+除非用户明确要求，不新增 workflow。
 
 提交前门禁：
 
@@ -127,19 +128,38 @@ DSH 里看到「任务」页签与四段空面板；0.1.0 起插件包发布到 
 版本号规则：三段 `主.次.修`；只修 bug 第三段 +1，新增小功能第二段 +1，大版本第一段 +1。
 根目录与两个包的 `package.json`、`SKILL.md`、`CHANGELOG.md` 同步。
 
-发布步骤（顺序不能换）：
+### 发版（2026-12-03 起自动暂存）
 
-1. 内容检查：`git ls-files` 中不应出现任何本地私有目录；当前目录**和全部提交历史**都扫描过
-   私有项目名、私有路径、本机绝对路径、个人邮箱；Markdown 相对链接都能解析；
-   `npm test`、构建、类型检查全部通过。
-2. 打包核对：`pnpm install` → `pnpm --filter dsh-task-card pack`（`prepack` 会先构建），
-   确认压缩包里有 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、`lib/skill/task-card/`、`LICENSE`。
-3. npm 发布：`pnpm --filter dsh-task-card publish`。发布后用一个一次性 profile 验证
+发 GitHub Release 即触发 `.github/workflows/release-publish.yml`：
+
+1. 触发：`release: published`；只推 tag 不触发。
+2. 校验：tag `vX.Y.Z` 去掉 `v` 必须等于 `packages/dsh-plugin/package.json` 的 `version`，不一致直接失败。
+3. 跑根测试套件、构建插件、跑插件自检、核对 `npm pack` 清单。
+4. `npm stage publish` 进 npm 暂存队列（OIDC 可信发布，不需要 `NPM_TOKEN`）。
+5. 到 npmjs.com 的 **Staged Packages** 点 **Approve**（要 2FA），才真正上架。
+
+前置配置（一次性，已配）：npm 包设置 → **Trusted Publisher** → GitHub Actions，填
+`CodeEx222` / `dsh-task-card` / `release-publish.yml`；只允许 `npm stage publish`，不勾直接发布。
+注意：新配置要在 **2 天内**完成第一次发布，否则失效、要重配。
+
+发版前的人工步骤：
+
+1. 改版本号（根与两个包的 `package.json`、`SKILL.md`、`CHANGELOG.md`）并提交、推送。
+2. 内容检查：`git ls-files` 不含本地私有目录；改动不引入私有项目名、私有路径、本机绝对路径、个人邮箱。
+3. 打标签并推送：`git tag -a vX.Y.Z -m "vX.Y.Z"` → `git push origin vX.Y.Z`
+   （改过 `.github/workflows/` 时只能走 SSH 推送）。
+4. 在 GitHub 发布 Release（选刚推的标签），Actions 自动跑。
+5. 去 npm 点批准，核对 `npm view dsh-task-card version`；用一次性 profile 验证
    `dsh plugin --profile <名字> add dsh-task-card` 能装上。
-4. 仓库公开：**npm 必须先于仓库公开**（README 的首选安装方式依赖 npm 包）。
-5. 公开后：用未登录窗口访问、匿名 clone 跑 `npm test`、照 README 走一遍安装。
 
-skill 包（`dsh-task-card-skill`）目前保持 `private: true`，不发布。
+手动发布（备用，例如 Actions 不可用）：`pnpm --filter dsh-task-card publish` → npm 暂存队列 →
+网页批准。打包核对用 `pnpm --filter dsh-task-card pack`（`prepack` 会先构建），确认压缩包里有
+`lib/index.js`、`lib/client.js`、`cordis.patch.yml`、`lib/skill/task-card/`、`LICENSE`。
+
+仓库公开：**npm 必须先于仓库公开**（README 的首选安装方式依赖 npm 包）。公开后用未登录窗口访问、
+匿名 clone 跑 `npm test`、照 README 走一遍安装。
+
+skill 包（`dsh-task-card-skill`）保持 `private: true`，不发布。
 
 ## DSH 插件参考
 

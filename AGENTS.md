@@ -80,6 +80,11 @@ R2 按方法论审计修复规格缺口；R3 补委派与回执 §3.8，2026-11-
    （brief 8 字段 + receipt 7/3 字段）；委派者验证证据后记账；缺失靠对账 R1–R4；详见 design-v3 §3.8。
 10. **版本号规则（2026-11-23，用户定）**：版本号三段；只修 bug 第三段 +1，新增小功能第二段 +1，
     大版本第一段 +1。首个发布版本 `0.1.0`（已发布）；npm 发布先于仓库公开（已按此执行）。
+11. **发布自动化（2026-12-03）**：发 GitHub Release 触发 `.github/workflows/release-publish.yml`，
+    Actions 跑测试与构建后 `npm stage publish` 进 npm 暂存队列，维护者在 npm 网页人工批准后上架；
+    用 OIDC 可信发布，不存 `NPM_TOKEN`。只推 tag 不触发；tag 版本与
+    `packages/dsh-plugin/package.json` 不一致时失败。见 `docs/DEVELOPMENT.md`「发布」与卡
+    `tasks/ci-release-publish/`。除此之外仍不跑 PR 检查。
 
 ## 下一步
 

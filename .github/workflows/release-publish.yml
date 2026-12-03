@@ -1,0 +1,86 @@
+name: release-publish
+
+# 发布 GitHub Release 时把 packages/dsh-plugin 送进 npm 暂存队列；
+# 维护者在 npm 网页人工批准后才真正上架（任务卡 ci-release-publish）。
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # OIDC 可信发布：不存 NPM_TOKEN
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Upgrade npm for staged publishing
+        # 暂存发布要求 npm CLI >= 11.15.0；Node 22 自带的 npm 10 不够。
+        run: npm install --global npm@11
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check tag matches package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          package_version="$(node -p "require('./packages/dsh-plugin/package.json').version")"
+          echo "release tag: $TAG (version: $version), package.json: $package_version"
+          if [ "$version" != "$package_version" ]; then
+            echo "::error::release tag $TAG 与 packages/dsh-plugin/package.json 的 version $package_version 不一致"
+            exit 1
+          fi
+
+      - name: Run repository tests
+        run: pnpm test
+
+      - name: Build plugin package
+        run: pnpm --filter dsh-task-card build
+
+      - name: Run plugin self-checks
+        run: pnpm --filter dsh-task-card test
+
+      - name: Check package contents
+        run: |
+          node -e '
+          const { execFileSync } = require("node:child_process")
+          const npm = process.platform === "win32" ? "npm.cmd" : "npm"
+          const raw = execFileSync(npm, ["pack", "--dry-run", "--json", "--ignore-scripts"], {
+            cwd: "packages/dsh-plugin",
+            encoding: "utf8",
+          })
+          const files = JSON.parse(raw)[0].files.map((file) => file.path)
+          const required = ["lib/index.js", "lib/client.js", "cordis.patch.yml", "README.md", "LICENSE"]
+          const missing = required.filter((path) => !files.includes(path))
+          if (missing.length > 0) {
+            console.error("打包缺少文件：" + missing.join(", "))
+            process.exit(1)
+          }
+          console.log("打包清单 OK，共 " + files.length + " 个文件")
+          '
+
+      - name: Stage publish to npm
+        working-directory: packages/dsh-plugin
+        run: npm stage publish

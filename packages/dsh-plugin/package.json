@@ -1,6 +1,6 @@
 {
   "name": "dsh-task-card",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "DeepSeek Harness 只读任务卡看板插件：渲染 git 内 Markdown 任务卡，永不写入任务状态。",
   "license": "MIT",

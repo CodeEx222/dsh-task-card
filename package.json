@@ -1,6 +1,6 @@
 {
   "name": "dsh-task-card-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "dsh-task-card 工作区：文本优先任务卡框架（agent 无关 skill + 可选 DSH 只读 UI）。",

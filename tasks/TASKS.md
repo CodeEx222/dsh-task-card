@@ -5,3 +5,4 @@
 
 | id | 标题 | 状态 | 焦点 | blocked-by |
 |----|------|------|:---:|-----------|
+| ci-release-publish | 发布 GitHub Release 时自动把插件包送进 npm，人工批准后上架 | active | | — |

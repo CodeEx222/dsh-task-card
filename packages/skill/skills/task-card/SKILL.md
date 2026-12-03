@@ -4,7 +4,7 @@ description: 文本优先任务卡操作与跨会话执行纪律：开卡/继续
 license: MIT
 metadata:
   status: released
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # task-card

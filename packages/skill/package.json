@@ -1,6 +1,6 @@
 {
   "name": "dsh-task-card-skill",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Agent 无关的任务卡 skill：Markdown 任务格式、生命周期门禁、恢复协议与可选工作流绑定。",
