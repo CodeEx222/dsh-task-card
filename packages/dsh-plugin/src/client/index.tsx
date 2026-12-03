@@ -412,17 +412,30 @@ function ActionButton({ children, icon, onClick, tone = 'secondary', style, disa
   const vivid = style === 'vivid'
   const primary = tone === 'primary'
   const danger = tone === 'danger'
-  const color = primary ? COLOR.onColor : danger ? COLOR.error : COLOR.text
+  /**
+   * 按钮统一「边框 + 底色」：主按钮用主题强调色（`brand-primary`，主题插件会换成皮肤主色）
+   * 的淡底 + 同色边框 + 同色文字；次级按钮透明底 + 主题边框 + 正文色。
+   * 不用反色实心块（深色主题白块/浅色主题黑块），也不写死灰度——颜色全部交给主题 token。
+   */
+  const color = primary ? COLOR.brand : danger ? COLOR.error : COLOR.text
   const background = disabled
     ? COLOR.layer1
     : primary
-      ? (hover ? COLOR.brand : tint(COLOR.brand, 88))
+      ? alpha(COLOR.brand, hover ? 22 : 14)
       : danger
-        ? (hover ? tint(COLOR.error, 14) : 'transparent')
+        ? (hover ? alpha(COLOR.error, 14) : 'transparent')
         : hover
           ? (vivid ? COLOR.cardHover : COLOR.hover)
           : 'transparent'
-  const border = primary ? 'none' : `1px solid ${danger ? alpha(COLOR.error, 40) : COLOR.borderSoft}`
+  const border = `1px solid ${
+    disabled
+      ? COLOR.borderSoft
+      : primary
+        ? alpha(COLOR.brand, 45)
+        : danger
+          ? alpha(COLOR.error, 45)
+          : COLOR.border
+  }`
   return (
     <button
       type="button"
@@ -441,6 +454,7 @@ function ActionButton({ children, icon, onClick, tone = 'secondary', style, disa
         justifyContent: 'center',
         gap: style === 'plain' ? 0 : 5,
         fontSize: compact ? fontPx(12) : fontPx(12.5),
+        fontWeight: primary ? 600 : undefined,
         lineHeight: compact ? fontPx(23) : fontPx(24),
         padding: compact ? '1px 9px' : '2px 10px',
         borderRadius: 7,
@@ -1143,7 +1157,7 @@ function TopBar({ style, colorStrength, view, count, focusId, loading, config, o
           type="button"
           onClick={onNew}
           title="新建任务（新会话；可只起草或直接执行）"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: 'none', borderRadius: 7, padding: '3px 10px', fontSize: fontPx(12), lineHeight: fontPx(22), cursor: 'pointer', color: COLOR.onColor, background: COLOR.brand }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: `1px solid ${alpha(COLOR.brand, 45)}`, borderRadius: 7, padding: '2px 9px', fontSize: fontPx(12), fontWeight: 600, lineHeight: fontPx(22), cursor: 'pointer', color: COLOR.brand, background: alpha(COLOR.brand, 14) }}
         >
           <Icon name="plus" size={14} /> 新建任务
         </button>

@@ -30,6 +30,7 @@ export const COLOR = {
   link: 'var(--dsw-alias-link)',
   chartTools: 'var(--dsw-alias-chart-tools)',
   overlay: 'var(--dsw-alias-bg-overlay)',
+  /** 彩色填充上的文字（两种主题都是白）：配 state-* 这类彩色底，不要配 brand-primary。 */
   onColor: 'var(--dsw-alias-label-on-color)',
 } as const
 

@@ -788,6 +788,23 @@ packages/skill/skills/task-card/
 
 **明暗处理**：不写"无 dark 属性=浅色"的判断（主题插件的 36 套自持画布主题里，浅色偏好下页面仍可能是深色）；所有颜色一律 `var()` + 回退值，明暗交给主题。
 
+**按钮配色（2026-12-03 定稿）**：所有按钮同一套「1px 边框 + 圆角 7 + 内边距」结构，主次只差分颜色：
+- 主按钮：底 `alpha(brand-primary, 14%)`（悬停 22%）、边 `alpha(brand-primary, 45%)`、字 `brand-primary`、600 字重；
+- 次级按钮：透明底（悬停 `interactive-bg-hover`）、边 `border-l3`、字 `label-primary`；
+- 危险按钮：透明底（悬停 `alpha(error, 14%)`）、边 `alpha(error, 45%)`、字 `state-error-primary`。
+
+颜色全部走主题 token，不自己算灰度：`--dsw-alias-brand-primary` 被主题插件（dsh-opencode-palette 等）
+换成皮肤主色，`--dsw-alias-border-l3` 换成主题的强边框色，所以按钮自动跟当前皮肤匹配。
+
+**否决的写法**（用户 2026-12-03 三次实测）：
+1. `label-on-color` 配 `brand-primary` 底 → 深色主题白底白字（默认主题下 brand-primary 是近白）；
+2. DSH 的"反白主按钮"（`button-primary-fill` + `label-primary-foreground`）→ 浅色黑块、深色白块，反差过大；
+3. 自算灰度（`label-primary` 混 `bg-base`）→ 不体现皮肤主色，只是在调一个固定数值，换了主题就脱节。
+
+失败边界：这些 token 名字都"像"，配错不会报错、浅色主题还可能看不出问题；验收时主按钮必须在
+浅色/深色主题各看一次——边框在、底色与主题色一致、文字对比度 ≥ 4.5:1；装主题插件后换 2–3 套皮肤，
+按钮颜色应跟着皮肤走。
+
 **验收标准（量化）**：
 1. 默认主题下，面板无失效颜色（所有颜色变量有定义；`getComputedStyle` 抽查无空值）。
 2. 装 dsh-opencode-palette 后切 **5 套主题**（选取标准：2 套浅色 + 2 套深色 + 1 套自持深色画布），正文文字对比度 **≥ 4.5:1**、图形/大字 **≥ 3:1**（用浏览器取色 + 对比度公式实测记录，不靠目测）。
