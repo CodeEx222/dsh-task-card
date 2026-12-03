@@ -20,9 +20,11 @@
  *
  * 实现说明：直接调 esbuild 的 CLI 包壳（bin/esbuild），而不是 JS API。
  * 原因：JS API 会 `child_process.spawn` 一个带管道 stdio 的服务进程，在受限
- * 会话（如 DSH workspace-write 沙箱）里会被拒绝（EPERM）；CLI 包壳用
- * `execFileSync(..., { stdio: 'inherit' })` 启动原生二进制，受限会话可用，
+ * 会话（如 DSH workspace-write 沙箱）里会被拒绝（EPERM）；CLI 用
+ * `spawnSync(..., { stdio: 'inherit' })` 启动原生二进制，受限会话可用，
  * 且不引入任何 esbuild 之外的运行时依赖。
+ * 平台差异：Linux/macOS 的 postinstall 会把 bin/esbuild 换成原生二进制，直接执行；
+ * Windows 上它保持 JS 包装脚本，要用 node 运行。
  *
  * 用法：node scripts/build.mjs [--watch]
  */
@@ -146,7 +148,12 @@ function verifyAndReport() {
 
 /** 同步跑一次 esbuild CLI。 */
 function runEsbuild(args) {
-  const result = spawnSync(process.execPath, [esbuildShim, ...args], {
+  // esbuild 的 postinstall 在 Linux/macOS 上会把 `bin/esbuild` 换成原生二进制（直接执行），
+  // Windows 上它保持 JS 包装脚本（要用 node 运行）；不区分平台会把二进制当 JS 解析。
+  const useNode = process.platform === 'win32'
+  const command = useNode ? process.execPath : esbuildShim
+  const commandArgs = useNode ? [esbuildShim, ...args] : args
+  const result = spawnSync(command, commandArgs, {
     cwd: pkgRoot,
     stdio: 'inherit',
   })
