@@ -17,6 +17,9 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const pkgRoot = resolve(here, '..')
 const repoRoot = resolve(pkgRoot, '../..')
+/** 测试用「不存在/没有 tasks 的项目根」：绝对路径判定随平台变化，不能写死 Windows 盘符。 */
+const MISSING_ROOT = process.platform === 'win32' ? 'C:\\definitely-not-a-repo' : '/definitely-not-a-repo'
+const EXPLICIT_ROOT = process.platform === 'win32' ? 'C:\\explicit-root' : '/explicit-root'
 
 let checks = 0
 function check(name, fn) {
@@ -365,9 +368,9 @@ check('项目根解析：没有可用工作目录时回退到仓库根（本地 
   assert.ok(built.cards.length > 0, '应能读到本仓库 tasks/ 的卡')
 })
 check('项目根解析：显式 config.projectRoot 优先（不做回退）', () => {
-  const ctx = { get: () => ({ defaultDirectory: 'C:\\definitely-not-a-repo' }), effect: (fn) => fn() }
-  const resolution = t.resolveProjectRoot(ctx, { projectRoot: 'C:\\explicit-root' })
-  assert.deepEqual(resolution, { root: 'C:\\explicit-root', tried: ['C:\\explicit-root'] })
+  const ctx = { get: () => ({ defaultDirectory: MISSING_ROOT }), effect: (fn) => fn() }
+  const resolution = t.resolveProjectRoot(ctx, { projectRoot: EXPLICIT_ROOT })
+  assert.deepEqual(resolution, { root: EXPLICIT_ROOT, tried: [EXPLICIT_ROOT] })
 })
 check('项目根解析：客户端上报工作区根优先于仓库根', () => {
   const ctx = { get: () => undefined, effect: (fn) => fn() }
@@ -381,20 +384,20 @@ check('项目根解析：客户端上报工作区根优先于仓库根', () => {
 
 check('项目根解析：非法/无 tasks 的上报根停在原地并留诊断（不回退本仓库）', () => {
   const ctx = { get: () => undefined, effect: (fn) => fn() }
-  const built = t.buildSnapshot(ctx, {}, 'C:\\definitely-not-a-repo')
-  assert.equal(built.projectRoot, 'C:\\definitely-not-a-repo')
+  const built = t.buildSnapshot(ctx, {}, MISSING_ROOT)
+  assert.equal(built.projectRoot, MISSING_ROOT)
   assert.equal(built.cards.length, 0)
   assert.ok(built.diagnostics.some((item) => item.includes('客户端项目根没有任务数据')))
 })
 
 check('项目根解析：工作目录没有 tasks/ 时继续回退（不会停在错误目录）', () => {
-  const ctx = { get: () => ({ defaultDirectory: 'C:\\definitely-not-a-repo' }), effect: (fn) => fn() }
+  const ctx = { get: () => ({ defaultDirectory: MISSING_ROOT }), effect: (fn) => fn() }
   const resolution = t.resolveProjectRoot(ctx, {})
   assert.equal(resolution.root, repoRoot)
-  assert.ok(resolution.tried.includes('C:\\definitely-not-a-repo'))
+  assert.ok(resolution.tried.includes(MISSING_ROOT))
 })
 check('读错项目根的症状：3 条不存在告警 + 0 张卡（供面板诊断识别）', () => {
-  const wrong = t.readSnapshot({ projectRoot: 'C:\\definitely-not-a-repo' })
+  const wrong = t.readSnapshot({ projectRoot: MISSING_ROOT })
   assert.equal(wrong.cards.length, 0)
   assert.ok(wrong.diagnostics.some((item) => item.includes('数据目录不存在')))
 })
