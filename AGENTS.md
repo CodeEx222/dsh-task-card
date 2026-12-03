@@ -115,7 +115,9 @@ R2 按方法论审计修复规格缺口；R3 补委派与回执 §3.8，2026-11-
    `task-card.config.yml`，行级更新保留注释与其他键）；②只保留右栏入口（移除左栏图标与中央全屏页）；
    ③看板包内置 `task-card` skill 并用 `ctx.skills.register` 注册，纯 skill 安装保留。
    归档行在 `tasks/TASKFINISH.md`。
-9. **下一步**：0.1.0 已发布（npm `dsh-task-card@0.1.0`）、仓库已公开（2026-12-02）；发布卡
+9. **下一步**：0.1.1 已发布（npm `dsh-task-card@0.1.1`，2026-12-03；发布自动化上线——
+   发 GitHub Release 触发 `.github/workflows/release-publish.yml`，Actions 暂存 +
+   人工批准，见卡 `tasks/ci-release-publish/`）；仓库已公开（2026-12-02）；发布卡
    `tasks/release-0-1-0/` 只剩 S15 公开后验证与关单。
    真实项目试点已经发生，后续发现问题一律按框架维护流程开问题卡。
 
