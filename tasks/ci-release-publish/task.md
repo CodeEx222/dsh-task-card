@@ -1,7 +1,7 @@
 ---
 id: ci-release-publish
 title: 发布 GitHub Release 时自动把插件包送进 npm，人工批准后上架
-status: active
+status: done
 category: release
 parent:
 blocked-by: []
@@ -112,6 +112,7 @@ A1–A5、S1–S5 全部完成；等用户点头关单（关单后把总账行�
 - 2026-12-03 15:25 | S5 第一次 Release 运行：前 8 步通过，`Build plugin package` 失败（Linux 上 esbuild 的 `bin/esbuild` 是 ELF 原生二进制，被用 node 执行，SyntaxError）| 失败 | run 47056941665 | 修 `packages/dsh-plugin/scripts/build.mjs`：按平台选择直接执行或 node 执行（b6731fa）；tag `v0.1.1` 已移到 b6731fa，待用户删旧 Release 后重建
 - 2026-12-03 15:36 | S5 第二次 Release 运行：构建通过，`Run plugin self-checks` 失败（`test/snapshot.mjs` 把「不存在的项目根」写死成 `C:\definitely-not-a-repo`，Linux 上不是绝对路径，解析回退到仓库根）| 失败 | run（第二次） | 修 `test/snapshot.mjs`：加 `MISSING_ROOT` / `EXPLICIT_ROOT` 平台常量（b1f9ed9）；本地 49 项全过；tag `v0.1.1` 已移到 b1f9ed9
 - 2026-12-03 16:05 | S5：第三次 Release 运行成功（run 47062830405，conclusion=success）；npm 暂存 0.1.1 经用户批准上架 | 成功 | `dsh-task-card@0.1.1`（registry latest） | registry 元数据：`gitHead=b1f9ed9`、`_npmUser=GitHub Actions`、`approver=codex222`、trusted publisher=github、provenance 已生成
+- 2026-12-03 16:20 | 关单：A1–A5 与 S1–S5 逐条核对通过，用户点头 | 成功 | 本卡 + `TASKS.md` → `TASKFINISH.md` | 0.1.1 已上架（run 47062830405）；发布流程见 `docs/DEVELOPMENT.md`「发布」
 
 ## 验证记录
 
