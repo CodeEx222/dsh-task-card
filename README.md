@@ -241,6 +241,9 @@ task-card 不试图做所有事：它管任务身份、状态与验收，具体�
 - `node <skill>/bin/instantiate-skeleton.mjs fingerprint <task.md>`：打印一张卡（或草稿）当前的步骤指纹，写评估记录那一行时用。
 - `node <skill>/bin/instantiate-skeleton.mjs check <卡…>`：结构校验（`--strict` 把告警升级成失败）；`context <卡>` 输出恢复包；
   `docs` 汇总被引用的项目文档、引用它的任务与缺失项。
+- `node <skill>/bin/instantiate-skeleton.mjs step <卡> --done S5 --evidence "命令：… ｜ exit=0"`：每完成一步写回卡
+  （一条命令同步 `current`、勾选、执行史、`updated`）；同族 `--start/--block/--unblock/--status`，`--dry-run` 只预览。
+  执行前卡必须是 `active`；`from` 不是 `task` 的步骤必须带证据。
 
 对方 skill 只读卡，不写卡；结束时交回执（产物、命令 exit、用户点头至少一项）。所有者会话核对后
 勾步骤、写验证记录。对方自己的 `task_plan.md` / `active.md` 可以继续用，但它只是它自己的执行状态，

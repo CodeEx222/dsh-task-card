@@ -1,6 +1,6 @@
 {
   "name": "dsh-task-card-workspace",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "dsh-task-card 工作区：文本优先任务卡框架（agent 无关 skill + 可选 DSH 只读 UI）。",
@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "node tests/run.mjs && node tests/scenario-suite.mjs && node tests/decouple.mjs && node tests/consistency.mjs && node tests/integration-patch.mjs && node tests/entry-evidence.mjs && node tests/skill-eval.mjs && node tests/integration-map.mjs && node tests/cli-symlink.mjs",
+    "test": "node tests/run.mjs && node tests/scenario-suite.mjs && node tests/decouple.mjs && node tests/consistency.mjs && node tests/integration-patch.mjs && node tests/entry-evidence.mjs && node tests/skill-eval.mjs && node tests/integration-map.mjs && node tests/step-command.mjs && node tests/cli-symlink.mjs",
     "check:changed": "node scripts/check-changed.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "test:packages": "npm run test --workspaces --if-present",

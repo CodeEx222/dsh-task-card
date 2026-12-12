@@ -11,6 +11,7 @@ node tests/consistency.mjs     # 42 项：引用索引、模板键表、格式�
 node tests/entry-evidence.mjs  # 14 项：flow.yaml 绑定、阶段证据（默认 WARN / --strict FAIL；v4.3 起不以 flow.yaml 为前提）、产物存在性、task_plan 不误报
 node tests/skill-eval.mjs      # 168 项：步骤指纹（须完整 12 位）、skill 评估记录识别（动作段须恰好是 skill 评估）、落盘后三项核对与收据提醒、preflight 落盘前校验（已勾步骤不得改动、跳过（用户决定）的卡加步骤须重评、点名 skill 的提示、结构告警）、位置告警、恢复包（当前步骤、骨架实例化、评估状态提示、验收清单、已验证事实、关键决策）、.drafts/ 开卡草稿、评估派发不进对账、证据写在执行史、证据行里的产物要写在字段开头、fingerprint 命令
 node tests/integration-map.mjs # 21 项：第三方映射校验、阶段步骤片段、交接 brief、回执后所有者动作
+node tests/step-command.mjs   # 41 项：step 写卡（勾选/current/执行史/updated/证据门/开工门/步骤阻塞/CRLF/失败不落盘/证据含竖线仍 5 段）+ check 的「blocked 已开工」「完成记录与 current 不一致」告警 + context 可解阻塞提示
 node tests/integration-patch.mjs # 8 项：安装器首次安装 / 重复安装跳过 / --force 覆盖 / 补丁副本注入 installed-with
 node tests/cli-symlink.mjs    # 2 项：symlink/junction 安装下 CLI 仍执行主入口（非静默 exit 0）
 node tests/ab-recovery.mjs     # A/B 恢复协议**代理**测量（字符数；非真实 token；断言含"执行史被排除"）

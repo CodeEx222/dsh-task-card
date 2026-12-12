@@ -767,6 +767,121 @@ addCase(
   }],
 );
 
+/* -------- 第三轮（v4.5：开工门、每步记账、可解阻塞） -------- */
+
+const step = (caseId, text, opts) => {
+  const p = cardFile(caseId, text);
+  try {
+    const r = tool.applyStep(p, opts);
+    const after = readFileSync(p, 'utf8');
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(after)[1];
+    const fm = tool.parseYaml(front);
+    const checkbox = (after.match(/^- \[[ xX]\] S\d[^\n]*$/m) ?? [''])[0];
+    const historyLine = (after.match(/^- .*步骤 S\d+ 完成[^\n]*$/m) ?? [''])[0];
+    return `判定：接受 (accepted)\n动作：${r.action}\ncurrent: ${r.current}\nremaining: ${r.remaining}\nstatus: ${fm.status}\n勾选框行：${checkbox}\n执行史行：${historyLine}`;
+  } catch (e) {
+    return `判定：拒绝 (rejected)\n错误：${e.message}`;
+  }
+};
+
+const HISTORY_STARTED = `## 执行史
+
+- 2026-12-01 10:00 | 开卡 | 成功 | — | —
+- 2026-12-12 16:10 | 开始步骤 S1 | 用户说继续 | — | —`;
+
+addCase(
+  '34-check-blocked-but-started',
+  '输入：一张 `status: blocked`、`blocked-by: [dep-a]` 的卡，步骤 S1、S2 都未勾，执行史最后一行是「开始步骤 S1」（说明执行会话已经开工，但卡没转 active）。\n执行：结构检查（`check`）。\n期望（task-format.md §2.2 第 4 条「执行许可」、gate-rules.md §4「状态 × 执行史」）：判定通过（这是只告警的核对），告警列表里有一条指出 status=blocked 但执行史是执行动作、应先转 active。',
+  {},
+  [{
+    label: 'checkCardReport',
+    run: () => checkResult('34-check-blocked-but-started', cardText(
+      '34-check-blocked-but-started',
+      steps('  S1: {from: task, next: S2}\n  S2: {from: task, next: end}', 'S1'),
+      `## 步骤清单\n\n${boxes(['S1', 'S2'])}\n\n${HISTORY_STARTED}`,
+    ).replace('status: active', 'status: blocked\nblocked-by: [dep-a]')),
+  }],
+);
+
+addCase(
+  '35-check-half-written-step',
+  '输入：一张卡，S1、S2 已勾，`current: S3`，执行史最后一行是「步骤 S1 完成」（按 S1 的 next，做完 S1 后 current 应是 S2）。\n执行：结构检查（`check`）。\n期望（task-format.md §3.5 第 10 条记账时机、gate-rules.md §4）：判定通过，告警列表里有一条指出最后完成记录与 current 对不上（只写了一半）。',
+  {},
+  [{
+    label: 'checkCardReport',
+    run: () => checkResult('35-check-half-written-step', cardText(
+      '35-check-half-written-step',
+      steps('  S1: {from: task, next: S2}\n  S2: {from: task, next: S3}\n  S3: {from: task, next: end}', 'S3'),
+      `## 步骤清单\n\n- [x] S1 步骤说明\n- [x] S2 步骤说明\n- [ ] S3 步骤说明\n\n## 执行史\n\n- 2026-12-01 10:00 | 开卡 | 成功 | — | —\n- 2026-12-12 16:10 | 步骤 S1 完成 | advance S1 → S2 | — | —`,
+    )),
+  }],
+);
+
+addCase(
+  '36-context-blocked-resolved',
+  '输入：项目根有 `task-card.config.yml`、`tasks/TASKS.md`（一行 active）、`tasks/TASKFINISH.md`（dep-a 已完成归档）；一张 `status: blocked`、`blocked-by: [dep-a]` 的卡。\n执行：恢复包（`buildContext`）。\n期望（recovery.md §0 第 3 条、task-format.md §2.2）：恢复包在「状态」行后输出「可解阻塞：依赖已全部完成（dep-a）」并提示先 `step --status active`。',
+  {},
+  [{
+    label: 'buildContext',
+    run: () => {
+      const proj = join(PACKET, 'cases/36-context-blocked-resolved/proj');
+      mkdirSync(join(proj, 'tasks', 'blocked-card'), { recursive: true });
+      writeFileSync(join(proj, 'task-card.config.yml'), 'tasksDir: tasks\n', 'utf8');
+      writeFileSync(join(proj, 'tasks/TASKS.md'), '| id | 标题 | 状态 | 焦点 | blocked-by |\n|----|------|------|:---:|-----------|\n| dep-b | 未完成 | active | | — |\n', 'utf8');
+      writeFileSync(join(proj, 'tasks/TASKFINISH.md'), '| id | 标题 | 完成日 | 路径 | 产物去向 |\n|----|------|--------|------|---------|\n| dep-a | 已完成 | 2026-12-01 | tasks/dep-a/ | — |\n', 'utf8');
+      const card = join(proj, 'tasks/blocked-card/task.md');
+      writeFileSync(card, cardText(
+        'blocked-card',
+        steps('  S1: {from: task, next: end}', 'S1'),
+        `## 步骤清单\n\n${boxes(['S1'])}\n\n## 执行史\n\n- 2026-12-01 10:00 | 状态 active→blocked | 等 dep-a | — | —`,
+      ).replace('status: active', 'status: blocked\nblocked-by: [dep-a]'), 'utf8');
+      return tool.buildContext(card, {}).slice(0, 6).join('\n');
+    },
+  }],
+);
+
+addCase(
+  '37-step-done-writes-card',
+  '输入：一张 `status: active`、`current: S1` 的卡，S1（from: task）未勾，S2 未勾。\n执行：`step --done S1`（用 `--at` 固定时间，避免用例结果随执行日期变化）。\n期望（task-format.md §3.10）：接受；写回后 S1 勾选、`current: S2`、执行史新增一行「步骤 S1 完成」、updated 刷新。',
+  {},
+  [{
+    label: 'applyStep --done S1',
+    run: () => step('37-step-done-writes-card', cardText(
+      '37-step-done-writes-card',
+      steps('  S1: {from: task, required: true, next: S2}\n  S2: {from: task, required: true, next: end}', 'S1'),
+      `## 步骤清单\n\n${boxes(['S1', 'S2'])}\n\n## 执行史\n\n- 2026-12-01 10:00 | 开卡 | 成功 | — | —`,
+    ), { action: 'done', node: 'S1', at: '2026-12-12 16:00' }),
+  }],
+);
+
+addCase(
+  '38-step-done-blocked-refused',
+  '输入：一张 `status: blocked`、`blocked-by: [dep-a]`、`current: S1` 的卡。\n执行：`step --done S1`。\n期望（task-format.md §2.2 第 4 条开工门）：拒绝，错误说明 status 不是 active、要先转 active；卡不被改写。',
+  {},
+  [{
+    label: 'applyStep --done S1',
+    run: () => step('38-step-done-blocked-refused', cardText(
+      '38-step-done-blocked-refused',
+      steps('  S1: {from: task, next: S2}\n  S2: {from: task, next: end}', 'S1'),
+      `## 步骤清单\n\n${boxes(['S1', 'S2'])}\n\n## 执行史\n\n- 2026-12-01 10:00 | 开卡 | 成功 | — | —`,
+    ).replace('status: active', 'status: blocked\nblocked-by: [dep-a]'), { action: 'done', node: 'S1', at: '2026-12-12 16:00' }),
+  }],
+);
+
+addCase(
+  '39-step-done-needs-evidence',
+  '输入：一张 `status: active`、`current: S1` 的卡，S1 的 `from` 是 `framework-maintain`（不是任务自有步骤），未勾。\n执行：`step --done S1`，不带证据。\n期望（task-format.md §3.10 证据门、gate-rules.md §2b）：拒绝，错误说明这一步来自 skill、必须带 `--evidence`；卡不被改写。',
+  {},
+  [{
+    label: 'applyStep --done S1 (no evidence)',
+    run: () => step('39-step-done-needs-evidence', cardText(
+      '39-step-done-needs-evidence',
+      steps('  S1: {from: framework-maintain, required: true, next: S2}\n  S2: {from: task, next: end}', 'S1'),
+      `## 步骤清单\n\n- [ ] S1 skill:framework-maintain 步骤说明\n- [ ] S2 步骤说明\n\n## 执行史\n\n- 2026-12-01 10:00 | 开卡 | 成功 | — | —`,
+    ), { action: 'done', node: 'S1', at: '2026-12-12 16:00' }),
+  }],
+);
+
 /* ---------------------------- judge brief ---------------------------- */
 
 write(
@@ -778,7 +893,7 @@ write(
 
 ## 你的工作
 
-1. 读 \`contract/\` 下的规则文件。\`task-format.md\` 是格式与校验的依据，所有用例都用得上；\`delegation.md\` 只对 12 号用例（回执记账）；\`dependency.md\` 对 21、28–31 号用例（加步骤的位置规则；涉及已完成的步骤）；\`recovery.md\` 对 23–25、29 号用例（恢复摘要该有什么；骨架实例化的步骤怎么提示；两种"跳过"的区别）；\`gate-rules.md\` 对 22、32、33 号用例（阶段证据门禁：什么算可核对证据；证据行里的产物该怎么写）。这些文件里指向没带进来的文件的链接，不用去追，以本目录为准。
+1. 读 \`contract/\` 下的规则文件。\`task-format.md\` 是格式与校验的依据，所有用例都用得上；\`delegation.md\` 只对 12 号用例（回执记账）；\`dependency.md\` 对 21、28–31 号用例（加步骤的位置规则；涉及已完成的步骤）；\`recovery.md\` 对 23–25、29 号用例（恢复摘要该有什么；骨架实例化的步骤怎么提示；两种"跳过"的区别）；\`gate-rules.md\` 对 22、32、33、39 号用例（阶段证据门禁：什么算可核对证据；证据行里的产物该怎么写）。34–39 号是 2026-12-12 新增（开工门、每步记账、可解阻塞）：\`task-format.md\` §2.2 第 4 条与 §3.10、\`gate-rules.md\` §2b、\`recovery.md\` §0 第 3 条是依据。这些文件里指向没带进来的文件的链接，不用去追，以本目录为准。
 2. 依次读 \`cases/NN-*/description.md\` 与 \`observed.txt\`。
 3. 对每个用例判断：**实际结果是否符合契约**：
    - 符合 → PASS
@@ -799,6 +914,7 @@ write(
 - 落盘前校验的结果除「判定」「问题列表」外，另列**「提示」「告警」两节**：提示是落盘后要处理的事（如把用户点名的 skill 补进结论表清单、补收据），
   告警是草稿本身的结构告警（如当前步骤之前有走不到的步骤）。**这两样只提醒，不改判定**——判定只看问题列表；"判定：通过"而这两节非空，不是不符。
 - **23–25 号**是恢复摘要的原文。
+- **34–39 号**：34、35 是结构检查（判定通过 + 告警列表里应有对应的一条）；36 是恢复包前 6 行；37–39 是 \`step\` 写卡的观察（判定接受/拒绝 + 写回后的勾选框行与执行史行）。
 
 ## 输出格式（严格）
 

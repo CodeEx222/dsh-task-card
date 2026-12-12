@@ -8,6 +8,25 @@
 （如 `0.1.2` → `0.2.0`）；大版本（不兼容改动或整体升级）→ 第一段 +1。
 根目录与两个包的 `package.json`、`SKILL.md`、本文件的版本保持一致。
 
+## [0.2.0] - 2026-12-12
+
+### 新增
+
+- `step` 写卡命令（契约 v4.5，`instantiate-skeleton.mjs step`）：`--done / --start / --block / --unblock / --status`，
+  一条命令同步 `steps.current`、正文勾选、执行史、`updated`，`--evidence` 时同时写验证记录；写前对临时文件跑
+  `checkCard`，不过就拒绝并保留原文件；保留 CRLF，`--dry-run` 只预览。`advance` 保留只读模拟。
+- 开工状态门：执行任何动作前卡必须是 `active`；`blocked`/`paused` 先转移并记执行史，用户当场的"开始/继续"
+  可代替"呈报用户"（`SKILL.md` §0、`recovery.md` §0、`gate-rules.md` §0）。
+- 每完成一步即记账（契约 §3.5 第 10 条）：步骤完成/开始/阻塞/解除一发生就用 `step` 写，不再攒到检查点。
+- `check` 新增两条只告警核对：`status=blocked` 但执行史最后一条是开工动作；最后一条完成记录与 `current` 不一致。
+- 恢复包（`context`）对 `blocked` 卡报告「可解阻塞 / 仍阻塞」（读总账与归档，只读）。
+- 看板：`active` 卡超过 3 天没更新显示「可能未回写」；其他状态沿用 14 天「久未更新」。插件仍只读。
+
+### 修复
+
+- 执行中任务卡不回写进度（跑到第 5 步卡上仍停第 1 步）、`blocked` 卡已开工但状态不更新。
+  问题卡：`tasks/task-progress-writeback/`；设计说明：`docs/design/design-v3.md` 第十四节。
+
 ## [0.1.1] - 2026-12-03
 
 ### 新增

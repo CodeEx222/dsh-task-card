@@ -26,6 +26,7 @@ Thumbs.db
 
 # local scratch (never commit)
 .scratch/
+.drafts/
 *.local.md
 
 # generated verification artifacts

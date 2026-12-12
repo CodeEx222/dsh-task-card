@@ -14,7 +14,7 @@
 // Params/decisions are JSON files (JSON is a YAML subset), so the parser stays tiny.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -844,8 +844,33 @@ function checkCard(path, options = {}) {
     warnings.push(`当前步骤 ${steps.current} 之前的路线上有没勾也没跳过的步骤：${unreachable.join(', ')}。路线不经过它们，到收尾才报未完成；把当前步骤移过去，或给它们标跳过`);
   }
   checkSkillEval(path, steps, nodes, ids, boxes, body, warnings);
+  checkStepHistoryConsistency(fm, body, warnings);
 
   return { legacy: false, issues, warnings, ids, boxes };
+}
+
+/** 状态与执行史的一致性（只告警）：blocked 却已开工、完成记录与 current 对不上。 */
+function checkStepHistoryConsistency(fm, body, warnings) {
+  if (['done', 'cancelled'].includes(fm.status)) return;
+  const section = sectionMap(body).get('执行史') ?? '';
+  const lines = section.split(/\r?\n/).filter((l) => /^\s*-\s+/.test(l));
+  if (!lines.length) return;
+  const last = lines[lines.length - 1];
+  if (fm.status === 'blocked' && /(步骤 \S+ 完成|开始步骤)/.test(last) && !/状态 \S+→blocked/.test(last)) {
+    warnings.push('status=blocked 但最后一条执行史是执行动作：可能已开工却没转 active（SKILL.md 开工门；先 --status active 再继续）');
+  }
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const m = /步骤 (S[\w.]+) 完成/.exec(lines[i]);
+    if (!m) continue;
+    const node = fm.steps?.[m[1]];
+    if (!node) break;
+    const expect = node.next;
+    const cur = fm.steps?.current;
+    if (expect && cur !== expect && cur !== 'end') {
+      warnings.push(`执行史最后一条完成记录是 ${m[1]}，但 current 是 ${cur}（应为 ${expect}）：可能只写了一半`);
+    }
+    break;
+  }
 }
 
 /* ------------------ 步骤归属评估记录与步骤指纹（契约 §4.7） ------------------ */
@@ -1460,6 +1485,36 @@ function cmdCheck(args) {
   if (failed) process.exit(1);
 }
 
+function cmdStep(args) {
+  const card = args[0];
+  if (!card) return usage();
+  const actionFlags = ['--done', '--start', '--block', '--unblock', '--status'].filter((f) => args.includes(f));
+  if (actionFlags.length !== 1) {
+    console.error('step: exactly one of --done/--start/--block/--unblock/--status is required');
+    return usage();
+  }
+  const action = actionFlags[0].slice(2);
+  const opts = {
+    action,
+    node: action === 'status' ? undefined : argOf(args, `--${action}`),
+    status: action === 'status' ? argOf(args, '--status') : undefined,
+    evidence: argOf(args, '--evidence'),
+    reason: argOf(args, '--reason'),
+    at: argOf(args, '--at'),
+    dryRun: args.includes('--dry-run'),
+  };
+  try {
+    const r = applyStep(card, opts);
+    console.log(`OK ${r.action} | current: ${r.current} | 剩余 ${r.remaining} 步`);
+    for (const w of r.warnings ?? []) console.log(`WARN ${w}`);
+    if (r.dryRun) console.log(r.text);
+    if (r.current === 'end') console.log('全部步骤已结束：走关单门禁（gate-rules.md §3）');
+  } catch (e) {
+    console.error(`FAIL ${card}: ${e.message}`);
+    process.exit(1);
+  }
+}
+
 /* --------------------------- config resolution ------------------------- */
 
 const CONFIG_DEFAULTS = {
@@ -1801,6 +1856,325 @@ function finish(steps, checked, current, action) {
   return { steps, checked: [...checked], current: steps.current, action };
 }
 
+/* ------------------------ step write-back (v4.5) ----------------------- */
+// `step` 命令：advance() 算新状态，这里只把差异写回卡文件。
+// 边界（task-format.md §3.9）：只改运行时状态（current/checkbox/block/retry/iter/status/执行史/updated），
+// 不改步骤结构、目标、验收；写完先对临时文件跑 checkCard，通过才原子替换原文件。
+
+const STEP_ACTIONS = new Set(['done', 'start', 'block', 'unblock', 'status']);
+const STEP_WRITABLE_STATUSES = new Set(['active', 'paused', 'blocked']);
+const FLOW_LINE_RE = /^(\s*)([A-Za-z0-9_.]+):\s*(\{.*\})\s*$/;
+
+function stepStamp(at) {
+  if (at !== undefined && at !== null && String(at).trim() !== '') {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/.exec(String(at).trim());
+    if (!m) throw new Error(`--at must look like YYYY-MM-DD or "YYYY-MM-DD HH:mm": ${at}`);
+    return { date: m[1], time: m[2] || '00:00' };
+  }
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
+function stepCheckedIds(body) {
+  const out = [];
+  for (const line of body.split('\n')) {
+    const m = /^\s*-\s*\[([xX])\]\s+(S[0-9A-Za-z_.]*)\s+/.exec(line);
+    if (m) out.push(m[2]);
+  }
+  return out;
+}
+
+function replaceStepKey(front, key, value) {
+  const re = new RegExp(`^(\\s*)${escapeRegExp(key)}:\\s*.*$`, 'm');
+  if (!re.test(front)) throw new Error(`front-matter missing key: ${key}`);
+  return front.replace(re, (m, indent) => `${indent}${key}: ${value}`);
+}
+
+function upsertStepKey(front, key, value) {
+  const re = new RegExp(`^${escapeRegExp(key)}:.*$`, 'm');
+  if (re.test(front)) return front.replace(re, `${key}: ${value}`);
+  const sre = /^status:.*$/m;
+  if (!sre.test(front)) throw new Error('front-matter missing status line (cannot insert key)');
+  return front.replace(sre, (m) => `${m}\n${key}: ${value}`);
+}
+
+function renderFlowValue(v) {
+  if (v === null) return 'null';
+  if (typeof v === 'boolean' || typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return `[${v.map(renderFlowValue).join(', ')}]`;
+  if (typeof v === 'object') {
+    return `{${Object.entries(v).map(([k, x]) => `${k}: ${renderFlowValue(x)}`).join(', ')}}`;
+  }
+  const s = String(v);
+  if (/^[A-Za-z0-9_.@/-]+$/.test(s) && !['true', 'false', 'null'].includes(s.toLowerCase())) return s;
+  return JSON.stringify(s);
+}
+
+function findFlowNodeLine(front, id) {
+  const lines = front.split('\n');
+  const idx = lines.findIndex((line) => {
+    const m = FLOW_LINE_RE.exec(line);
+    return m && m[2] === id;
+  });
+  if (idx < 0) {
+    throw new Error(`steps node ${id} is not a single-line flow map; edit it by hand (step 只写单行节点)`);
+  }
+  return { lines, idx };
+}
+
+function writeFlowNode(front, id, node, keys) {
+  const { lines, idx } = findFlowNodeLine(front, id);
+  const m = FLOW_LINE_RE.exec(lines[idx]);
+  const map = parseFlow(m[3]);
+  for (const k of keys) {
+    if (node[k] === undefined) delete map[k];
+    else map[k] = node[k];
+  }
+  lines[idx] = `${m[1]}${id}: ${renderFlowValue(map)}`;
+  return lines.join('\n');
+}
+
+function setStepCheckbox(body, id, checked) {
+  const re = new RegExp(`^(\\s*-\\s*\\[)([ xX])(\\]\\s+${escapeRegExp(id)}\\s+)`, 'm');
+  if (!re.test(body)) throw new Error(`checkbox not found: ${id}`);
+  return body.replace(re, (m, a, b, c) => `${a}${checked ? 'x' : ' '}${c}`);
+}
+
+function appendStepSection(body, title, line) {
+  const lines = body.split('\n');
+  const idx = lines.findIndex((l) => new RegExp(`^##\\s+${escapeRegExp(title)}\\s*$`).test(l));
+  if (idx < 0) {
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    lines.push('', `## ${title}`, '', line);
+    return lines.join('\n');
+  }
+  let lastNonEmpty = idx;
+  for (let i = idx + 1; i < lines.length; i += 1) {
+    if (/^##\s+/.test(lines[i])) break;
+    if (lines[i].trim()) lastNonEmpty = i;
+  }
+  lines.splice(lastNonEmpty + 1, 0, line);
+  return lines.join('\n');
+}
+
+function stepEvidenceKind(text) {
+  return /(产物|文件|命令)：|exit=\d+|用户：/.test(String(text ?? ''));
+}
+
+/** 执行史一行是 5 段竖线分隔；证据/原因里的竖线换成全角，避免多出字段。 */
+function stepCell(text) {
+  const s = String(text ?? '').trim();
+  return (s || '—').replace(/\|/g, '｜').replace(/\r?\n/g, ' ');
+}
+
+function setResumePause(body, text) {
+  const lines = body.split('\n');
+  const idx = lines.findIndex((l) => /^##\s+Resume 指针\s*$/.test(l));
+  if (idx < 0) return body;
+  for (let i = idx + 1; i < lines.length; i += 1) {
+    if (/^##\s+/.test(lines[i])) break;
+    if (/^\s*-\s*暂停原因：/.test(lines[i])) {
+      lines[i] = `- 暂停原因：${text}`;
+      return lines.join('\n');
+    }
+  }
+  lines.splice(idx + 1, 0, `- 暂停原因：${text}`);
+  return lines.join('\n');
+}
+
+function countStepRemaining(steps, checked) {
+  const done = new Set(checked);
+  let n = 0;
+  for (const [id, node] of Object.entries(steps)) {
+    if (['entry', 'current', 'source'].includes(id)) continue;
+    if (!node || typeof node !== 'object') continue;
+    if (node.skip || node.waive) continue;
+    if (Object.keys(steps).some((k) => k.startsWith(`${id}.`))) continue;
+    if (!done.has(id)) n += 1;
+  }
+  return n;
+}
+
+/**
+ * 把一次步骤/状态变化写回任务卡。成功返回摘要；失败抛错且不改原文件。
+ * opts: { action: done|start|block|unblock|status, node?, reason?, evidence?, status?, at?, dryRun? }
+ */
+export function applyStep(cardPath, opts = {}) {
+  const action = String(opts.action ?? '');
+  if (!STEP_ACTIONS.has(action)) throw new Error(`unknown step action: ${action || '(empty)'}`);
+  const raw = readFileSync(cardPath, 'utf8');
+  const crlf = raw.includes('\r\n');
+  const text = raw.replace(/\r\n/g, '\n');
+  const { front, body } = splitFrontMatter(text);
+  const fm = parseYaml(front);
+  if (!fm.steps || typeof fm.steps !== 'object') throw new Error('legacy card: no steps block; run the checklist by hand');
+  if (['done', 'cancelled'].includes(fm.status)) {
+    throw new Error(`card is ${fm.status}; reopen it first (gate-rules.md §1b)`);
+  }
+  const stamp = stepStamp(opts.at);
+  const changes = [];
+  const warnings = [];
+  let newFront = front;
+  let newBody = body;
+  let current = fm.steps.current;
+  let state = null;
+
+  if (action !== 'status' && fm.status !== 'active') {
+    throw new Error(`status is ${fm.status}; run --status active first (开工门：执行前卡必须是 active)`);
+  }
+
+  if (action === 'done') {
+    const node = String(opts.node ?? '');
+    if (!node) throw new Error('--done requires a node id');
+    if (!fm.steps[node] || typeof fm.steps[node] !== 'object') throw new Error(`unknown node: ${node}`);
+    const from = fm.steps[node].from ?? 'task';
+    const evidence = String(opts.evidence ?? '').trim();
+    if (String(from) !== 'task' && !evidence) {
+      throw new Error(`step ${node} is from "${from}"; --evidence is required (gate-rules.md §2b)`);
+    }
+    if (evidence && !stepEvidenceKind(evidence)) {
+      throw new Error('--evidence must name 产物/文件/命令/exit/用户 (gate-rules.md §2b)');
+    }
+    state = advance(fm.steps, stepCheckedIds(body), { type: 'complete', node });
+    for (const [id, nodeMap] of Object.entries(state.steps)) {
+      if (['entry', 'current', 'source'].includes(id)) continue;
+      if (JSON.stringify(nodeMap) !== JSON.stringify(fm.steps[id])) {
+        newFront = writeFlowNode(newFront, id, nodeMap, ['retry', 'iter', 'block', 'failed']);
+      }
+    }
+    newFront = replaceStepKey(newFront, 'current', state.current);
+    current = state.current;
+    newBody = setStepCheckbox(newBody, node, true);
+    if (evidence) newBody = appendStepSection(newBody, '验证记录', `- [${node}] ${evidence}`);
+    newBody = appendStepSection(
+      newBody,
+      '执行史',
+      `- ${stamp.date} ${stamp.time} | 步骤 ${node} 完成 | ${stepCell(state.action)} | ${stepCell(evidence)} | —`,
+    );
+    changes.push(`done ${node}`);
+  } else if (action === 'start') {
+    const node = String(opts.node ?? '');
+    if (!node) throw new Error('--start requires a node id');
+    if (!fm.steps[node] || typeof fm.steps[node] !== 'object') throw new Error(`unknown node: ${node}`);
+    if (stepCheckedIds(body).includes(node)) {
+      throw new Error(`step ${node} is already checked; reopen it by hand first (返工要反勾并记执行史)`);
+    }
+    if (fm.steps[node].block) throw new Error(`step ${node} is blocked; --unblock it first`);
+    if (current === node) throw new Error(`step ${node} is already current`);
+    newFront = replaceStepKey(newFront, 'current', node);
+    newBody = appendStepSection(
+      newBody,
+      '执行史',
+      `- ${stamp.date} ${stamp.time} | 开始步骤 ${node} | current ${current} → ${node} | — | —`,
+    );
+    current = node;
+    changes.push(`start ${node}`);
+  } else if (action === 'block') {
+    const node = String(opts.node ?? '');
+    const reason = String(opts.reason ?? '').trim();
+    if (!node) throw new Error('--block requires a node id');
+    if (!reason) throw new Error('--block requires --reason');
+    state = advance(fm.steps, stepCheckedIds(body), { type: 'block', node, reason });
+    newFront = writeFlowNode(newFront, node, state.steps[node], ['block']);
+    newBody = appendStepSection(
+      newBody,
+      '执行史',
+      `- ${stamp.date} ${stamp.time} | 步骤 ${node} 阻塞 | ${stepCell(reason)} | — | —`,
+    );
+    changes.push(`block ${node}`);
+  } else if (action === 'unblock') {
+    const node = String(opts.node ?? '');
+    if (!node) throw new Error('--unblock requires a node id');
+    if (!fm.steps[node] || typeof fm.steps[node] !== 'object') throw new Error(`unknown node: ${node}`);
+    if (!fm.steps[node].block) throw new Error(`step ${node} is not blocked`);
+    state = advance(fm.steps, stepCheckedIds(body), { type: 'unblock', node });
+    newFront = writeFlowNode(newFront, node, state.steps[node], ['block']);
+    newBody = appendStepSection(
+      newBody,
+      '执行史',
+      `- ${stamp.date} ${stamp.time} | 步骤 ${node} 解除阻塞 | ${stepCell(opts.reason)} | — | —`,
+    );
+    changes.push(`unblock ${node}`);
+  } else {
+    const next = String(opts.status ?? '');
+    if (!STEP_WRITABLE_STATUSES.has(next)) {
+      throw new Error('--status accepts active|paused|blocked; done/cancelled go through the close gate (gate-rules.md §3)');
+    }
+    if (next === fm.status) throw new Error(`status is already ${next}`);
+    const reason = String(opts.reason ?? '').trim();
+    if (next === 'blocked') {
+      const hasDep = Array.isArray(fm['blocked-by']) && fm['blocked-by'].length > 0;
+      if (!hasDep && !reason) throw new Error('status=blocked requires blocked-by or --reason');
+      if (reason && !hasDep) newFront = upsertStepKey(newFront, 'blocked-reason', JSON.stringify(reason));
+    }
+    if (fm.status === 'blocked' && next === 'active') {
+      warnings.push('blocked→active：先确认 blocked-by 全部 done 或外部条件已解除（本命令不读总账；规则见 task-format.md §2.2）');
+    }
+    newFront = replaceStepKey(newFront, 'status', next);
+    newBody = setResumePause(
+      newBody,
+      next === 'active' ? '无（进行中）' : reason || (next === 'blocked' ? '任务依赖未完成（见 blocked-by）' : '用户暂停'),
+    );
+    newBody = appendStepSection(
+      newBody,
+      '执行史',
+      `- ${stamp.date} ${stamp.time} | 状态 ${fm.status}→${next} | ${stepCell(reason)} | — | —`,
+    );
+    changes.push(`status ${fm.status}→${next}`);
+  }
+
+  newFront = replaceStepKey(newFront, 'updated', stamp.date);
+
+  let newText = `---\n${newFront}\n---\n${newBody}`;
+  newText = newText.replace(/\n+$/, '\n');
+  if (crlf) newText = newText.replace(/\n/g, '\r\n');
+
+  const tmp = join(dirname(cardPath), `.${basename(cardPath)}.${process.pid}.tmp`);
+  writeFileSync(tmp, newText, 'utf8');
+  let report;
+  try {
+    report = checkCardReport(tmp, { strict: false });
+  } catch (e) {
+    unlinkSync(tmp);
+    throw new Error(`refused: written card cannot be checked: ${e.message}`);
+  }
+  if (report.issues.length) {
+    unlinkSync(tmp);
+    throw new Error(`refused: the write would make check fail:\n- ${report.issues.join('\n- ')}`);
+  }
+  if (opts.dryRun) {
+    unlinkSync(tmp);
+    return {
+      ok: true,
+      dryRun: true,
+      action,
+      current,
+      remaining: countStepRemaining(state ? state.steps : fm.steps, state ? state.checked : stepCheckedIds(body)),
+      changes,
+      warnings,
+      text: newText,
+    };
+  }
+  try {
+    renameSync(tmp, cardPath);
+  } catch (e) {
+    try { unlinkSync(tmp); } catch { /* ignore */ }
+    throw new Error(`write failed (original card unchanged): ${e.message}`);
+  }
+  return {
+    ok: true,
+    action,
+    current,
+    remaining: countStepRemaining(state ? state.steps : fm.steps, state ? state.checked : stepCheckedIds(newBody)),
+    changes,
+    warnings,
+  };
+}
+
 /** Reconcile R1/R2/R3/R4 (delegation.md §5): actions only, never mutates.
  *  delegations: [{step, hasReceipt}] — rows from the execution history (委派行 without 回执 → R4). */
 export function reconcile(steps, checkedIn, evidence = {}, delegations = []) {
@@ -2129,6 +2503,42 @@ function sectionMap(body) {
   return out;
 }
 
+/** 读总账与归档表的 id→状态（只用于恢复包的阻塞提示；卡仍是权威）。 */
+function readLedgerStatuses(root, config) {
+  const out = new Map();
+  const tasksDir = isAbsolute(config.tasksDir) ? config.tasksDir : join(root, config.tasksDir);
+  const read = (file, archive) => {
+    const p = join(tasksDir, file);
+    if (!existsSync(p)) return;
+    for (const line of readFileSync(p, 'utf8').replace(/\r\n/g, '\n').split('\n')) {
+      if (!/^\|/.test(line)) continue;
+      const cols = line.split('|').map((s) => s.trim());
+      if (cols.length < 4) continue;
+      const id = cols[1];
+      if (!id || id === 'id' || /^-+$/.test(id)) continue;
+      if (archive) out.set(id, /\(cancelled\)/.test(cols[3]) ? 'cancelled' : 'done');
+      else out.set(id, cols[3]);
+    }
+  };
+  read(config.ledgerName, false);
+  read(config.archiveName, true);
+  return out;
+}
+
+/** blocked 卡的恢复提示：依赖是否已全部 done（只读，不改状态）。 */
+function blockedHints(fm, root, config) {
+  if (fm.status !== 'blocked') return [];
+  const deps = Array.isArray(fm['blocked-by']) ? fm['blocked-by'].map(String) : [];
+  const reason = fm['blocked-reason'];
+  if (!deps.length) return [`阻塞原因：${reason ?? '（缺失）'}`];
+  const statuses = readLedgerStatuses(root, config);
+  const pending = deps.filter((d) => !['done', 'cancelled'].includes(statuses.get(d)));
+  if (!pending.length) {
+    return [`可解阻塞：依赖已全部完成（${deps.join(', ')}）；开工前先 step --status active 并记执行史（blocked→active）`];
+  }
+  return [`仍阻塞：等待 ${pending.map((d) => `${d}（${statuses.get(d) ?? '未知'}）`).join(', ')}`];
+}
+
 function firstParagraph(text) {
   const lines = (text || '').split('\n').map((line) => line.trim());
   const start = lines.findIndex((line) => line !== '');
@@ -2196,6 +2606,11 @@ export function buildContext(cardPath, options = {}) {
   lines.push(`# 任务上下文：${id}`);
   lines.push(`标题：${fm.title ?? '（缺失）'}`);
   lines.push(`状态：${fm.status ?? '（缺失）'} | 更新：${fm.updated ?? '（缺失）'}`);
+  {
+    const blockRoot = projectRootForCard(cardPath);
+    const blockConfig = resolveConfig(blockRoot).config;
+    lines.push(...blockedHints(fm, blockRoot, blockConfig));
+  }
   lines.push('');
   lines.push('## 目标');
   lines.push(firstParagraph(sections.get('目标与验收')) ?? '（缺失）');
@@ -2379,6 +2794,9 @@ function usage() {
   node instantiate-skeleton.mjs config [dir]
   node instantiate-skeleton.mjs check-receipt <receipt.yml|json> [brief.yml|json]
   node instantiate-skeleton.mjs advance <task.md> --event '{"type":"complete","node":"S1"}'
+  node instantiate-skeleton.mjs step <task.md> --done S1 [--evidence "命令：npm test | exit=0"] [--at "2026-12-12 16:00"] [--dry-run]
+  node instantiate-skeleton.mjs step <task.md> --start S2 | --block S2 --reason "..." | --unblock S2
+  node instantiate-skeleton.mjs step <task.md> --status active --reason "解阻塞：依赖已完成"
 `);
 }
 
@@ -2561,6 +2979,10 @@ function runMain() {
       }
       const state = advance(fm.steps, checked, JSON.parse(eventArg));
       console.log(JSON.stringify({ action: state.action, current: state.current, checked: state.checked }, null, 2));
+      return;
+    }
+    case 'step': {
+      cmdStep(rest);
       return;
     }
     case 'config': {

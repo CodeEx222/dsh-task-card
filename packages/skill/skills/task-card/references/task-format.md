@@ -2,7 +2,7 @@
 
 > **本文件是格式单源（唯一真源）**。`docs/design/`、README、其他 references 只解释理由与决策，
 > **不重复定义格式**。任何字段新增、语义变更、编号规则调整都必须先改本文件。
-> 版本：**v4.4**（v4 弃用 `wall_clock_min` 并保留一版只读兼容；v5 移除兼容识别；明确 `budget_exhausted` 为执行史事件及 `tool_calls` 的宿主计量边界；v4.1 支持 skill 步骤嵌套展开（最多五层）与 `skill:<name>` 文案前缀；v4.2 新增可选 `docs` 项目文档引用与恢复预读；v4.2.1 新增入口唯一、阶段证据与 `flow.yaml` 绑定校验；v4.3 新增步骤归属评估记录与步骤指纹，`from` 统一写"这一步按谁的规范做"；v4.4 统一 `flow.yaml` 的写入时机——开卡阶段不写，阶段步骤实例化完成之后写）；语言：正文中文，键名 / id / 状态值英文。
+> 版本：**v4.5**（v4 弃用 `wall_clock_min` 并保留一版只读兼容；v5 移除兼容识别；明确 `budget_exhausted` 为执行史事件及 `tool_calls` 的宿主计量边界；v4.1 支持 skill 步骤嵌套展开（最多五层）与 `skill:<name>` 文案前缀；v4.2 新增可选 `docs` 项目文档引用与恢复预读；v4.2.1 新增入口唯一、阶段证据与 `flow.yaml` 绑定校验；v4.3 新增步骤归属评估记录与步骤指纹，`from` 统一写"这一步按谁的规范做"；v4.4 统一 `flow.yaml` 的写入时机——开卡阶段不写，阶段步骤实例化完成之后写；v4.5 新增执行许可（开工必须是 `active`）、每步记账与 `step` 写卡命令）；语言：正文中文，键名 / id / 状态值英文。
 > 契约变更时同步更新版本号，并在文末「变更记录」追加一行。
 
 ---
@@ -116,6 +116,7 @@ done/cancelled → active                重开：用户批准；判据=目标�
 1. **焦点 ★ 唯一**，在总账；**切换由用户驱动**（agent 只能建议）。切换动作 = 旧焦点写 Resume 指针 + `status: paused` + 移 ★ +（配置了 `stateFile` 时）同步指针。**派生 ≠ 焦点切换。**
 2. 每次状态流转**追加执行史一行**（`时间 | 状态 X→Y | 原因`）。
 3. 一致性不变量（只读检查）：卡 `status` = 总账行；★ 唯一；配置了 `stateFile` 时 ★ 与其焦点一致；不一致 → 告警，**不自动修**（修复走 skill 门禁）。
+4. **执行许可（v4.5）**：任何执行动作（改仓库文件、跑命令、派子代理）开始前，卡 `status` 必须是 `active`；`blocked` / `paused` 先按上表转移并追加执行史，再动手。`blocked → active` 所需的"呈报用户"可由用户当场的"开始/继续"指示代替，仍须记执行史。`status=blocked` 但执行史已经有开工动作 = 违反，`check` 告警（只告警，修复走 `step --status active`）。
 
 ### 2.3 分类（`category`）与领域标签（`tags`）分治
 
@@ -239,6 +240,7 @@ steps:
 7. `retry`/`iter` 原地覆盖更新（执行史的可重建视图），每次尝试仍追加执行史一行。
 8. `required` 与 `skip` 同现 → **`skip` 优先**；`required` 只保证节点不被静默删除。
 9. `failed` **不阻塞关单**：在**检查点**强制记录处置（完成 / `waive: D#` / 重规划），未记录不算检查点完成。
+10. **记账时机（v4.5）**：步骤状态每变一次（完成 / 开始 / 阻塞 / 解除）就写一次卡，用 `step` 命令（§3.10）；不再等"关键步骤完成"或检查点。检查点仍负责事实、决策与 Resume，但不得以"还没到检查点"为由不写步骤推进。
 
 ### 3.6 required 的判据边界（唯一定义）
 
@@ -331,6 +333,31 @@ steps:
 ```
 
 黄金实例：`kind: golden`，其余同实例格式，用于后续任务复制+适配（偏离需记决策）。
+
+### 3.10 `step` 写卡命令（v4.5）
+
+> 作用：把"步骤变化"从手改 4–5 处 Markdown 降成一条命令；机械记账，判断仍由执行者做。
+
+```bash
+node <skill>/bin/instantiate-skeleton.mjs step <task.md> --done S5 --evidence "命令：npm test | exit=0"
+node <skill>/bin/instantiate-skeleton.mjs step <task.md> --start S6
+node <skill>/bin/instantiate-skeleton.mjs step <task.md> --block S6 --reason "等接口文档"
+node <skill>/bin/instantiate-skeleton.mjs step <task.md> --unblock S6 --reason "接口文档到了"
+node <skill>/bin/instantiate-skeleton.mjs step <task.md> --status active --reason "依赖已完成，用户批准开工"
+# 预览：--dry-run；固定时间（测试/补记）：--at "2026-12-12 16:00"
+```
+
+| 规则 | 约定 |
+|---|---|
+| 写什么 | `steps.current`、正文 checkbox、节点运行时键（`block`/`retry`/`iter`/`failed`）、`status`、`blocked-reason`（仅在无 `blocked-by` 时）、`updated`、执行史一行、`--evidence` 时的验证记录一行、状态转移时的 Resume「暂停原因」 |
+| 不写什么 | 步骤结构、目标与验收、`blocked-by`、`docs`、关键决策；这些走开卡/步骤变更/检查点流程 |
+| 完成前置 | 卡 `status` 必须是 `active`（开工门，§2.2 第 4 条）；`--done` 的节点必须是 `current`，且子节点与 skip/waive 已处理（复用 `advance()` 的路由判定） |
+| 证据门 | `from` 不是 `task` 的节点必须带 `--evidence`，且内容含「产物：/文件：/命令：/exit=N/用户：」之一（与 `gate-rules.md` §2b 一致）；证据同时写入「验证记录」与执行史 |
+| 落盘前校验 | 先把结果写同目录临时文件，跑 `checkCard`；有 issue 就拒绝并保留原文件；通过才原子替换。CRLF 文件保持 CRLF |
+| 失败行为 | 抛错、原文件不动、退出码 1；不自动修、不猜测 |
+| 单写者 | 只有任务所有者会话执行 `step`；子代理只回执，不写卡（硬不变量 8） |
+
+`advance` 与 `step` 的分工：`advance` 只读、输出 `{action, current, checked}`，用于对拍与预览；`step` 才落盘。写盘后输出 `current` 与剩余步数；`current: end` 时提示走关单门禁。
 
 ---
 
@@ -545,7 +572,7 @@ gate_results: []             # 可选：推进方追加
 |---|---|
 | 1 下一任务候选 | `dependency.md` 由 agent/skill 执行；`nextCandidates` 是可导入 helper，当前不是 CLI 命令，也未接入看板推荐入口 |
 | 2 验收完成数 | 插件 host 解析、client 展示；agent/用户仍按证据执行关单；CLI `check` 不计算 A* 完成度 |
-| 3 步骤进度 | 插件展示步骤进度；CLI `advance` 是只读推进模拟，`check` 只校验结构、不输出完成率 |
+| 3 步骤进度 | 插件展示步骤进度；CLI `step` 负责写回（勾选/current/执行史/updated），`advance` 保留只读模拟；`check` 校验结构与"状态×执行史"一致性（只告警），不输出完成率 |
 | 4 关单 | agent 与用户执行；只读看板不能代替证据或批准 |
 | 5 一致性 | 插件 snapshot 对焦点、卡/总账状态、标题、未注册卡等输出只读诊断；`auditCrossCard` 是导出 helper/测试使用，不是 CLI 子命令；`check` 不做全仓一致性审计 |
 | 6 反向依赖 | agent/skill 根据 `blocked-by` 临时推导，不落盘 |
@@ -563,7 +590,7 @@ gate_results: []             # 可选：推进方追加
 
 ## 12. 校验清单（门禁可执行）
 
-> **脚本 `check` 只覆盖结构子集**（front-matter 必填键、id=目录名、日期、状态枚举、blocked 原因、budget 形状/数值、类型/工作流禁写、source 格式、steps 键白名单、边目标存在、缺 `next`、层级≤5、父勾子未勾、checkbox↔节点一致且缩进匹配、`skill:<name>` 前缀与 `from` 一致、`current` 状态、`current: end` ⇒ 全部勾选、decision 恰有 1 条未 skip 分支、`docs` 路径存在/越界/类型、`flow.yaml` 形状与 `current_stage` 绑定、阶段证据（默认 WARN，`--strict` FAIL）、步骤归属核对（记录、指纹、`from`、收据；只告警）、当前步骤之前有走不到的步骤（路线可达，只告警））。
+> **脚本 `check` 只覆盖结构子集**（front-matter 必填键、id=目录名、日期、状态枚举、blocked 原因、budget 形状/数值、类型/工作流禁写、source 格式、steps 键白名单、边目标存在、缺 `next`、层级≤5、父勾子未勾、checkbox↔节点一致且缩进匹配、`skill:<name>` 前缀与 `from` 一致、`current` 状态、`current: end` ⇒ 全部勾选、decision 恰有 1 条未 skip 分支、`docs` 路径存在/越界/类型、`flow.yaml` 形状与 `current_stage` 绑定、阶段证据（默认 WARN，`--strict` FAIL）、步骤归属核对（记录、指纹、`from`、收据；只告警）、当前步骤之前有走不到的步骤（路线可达，只告警）、`status=blocked` 但执行史有开工动作（只告警）、最后一条完成记录与 `current` 不一致（只告警））。
 > 正文节序、标题与总账同文、parent/blocked-by 存在性、正文语义等**由门禁规则（`gate-rules.md`）与 agent 判定**，不在脚本内。
 
 | 门禁 | 必须通过 |
@@ -600,6 +627,7 @@ gate_results: []             # 可选：推进方追加
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v4.5 | 2026-12-12 | 新增执行许可（§2.2 第 4 条：执行前卡必须是 `active`，`blocked`/`paused` 先转移再动手）与每步记账（§3.5 第 10 条：步骤状态每变一次就写一次，不再等关键步骤/检查点）；新增 `step` 写卡命令（§3.10：`--done/--start/--block/--unblock/--status`，一条命令同步 current/勾选/执行史/updated，落盘前自检）；`check` 增加两条只告警核对（`status=blocked` 但执行史有开工动作、最后一条完成记录与 `current` 不一致）；恢复包对 `blocked` 卡报告「可解阻塞 / 仍阻塞」。`advance` 保留只读模拟。旧卡零影响（新核对只告警） |
 | v4.4 | 2026-12-01 | 统一 `flow.yaml` 的写入时机（§6）：开卡阶段不写；阶段步骤实例化完成之后，由项目适配层或项目无适配层时执行该工作流的 agent 写；`task-card` 只读不写。理由是 `current_stage` 若写成步骤 id，必须先有 `steps` 可指（§12 校验）。此前四处说法不一（`SKILL.md`/`state-patch.md` 写"开卡阶段不写"、三份 references 写"实例化前写"、`state-patch.md` 步骤写"实例化完成后写"、设计文档动作表写"实例化后项目侧写"）。只统一文档口径，不改脚本行为（脚本本来只读）；存量卡零影响 |
 | v4.3 | 2026-11-24 | 新增步骤归属评估记录（§4.7：执行史 `skill 评估` 行、关键决策、`skill-eval.md` 结论表）与步骤指纹；`from` 统一为「这一步按谁的规范做」——阶段步骤、从 skill 提取的子步骤、归进阶段的原有步骤、展开时被保留的那一步都写 skill 名；勾选框那一行不写注记；目录约定加结论表与开卡暂存；阶段证据不再以 `flow.yaml` 为前提；评估派发不进对账。存量卡只多告警，不拦截 |
 | v4.3 | 2026-11-25 | 实现时补定（措辞澄清，没有字段或语义变更，不升版本号）：§4.7 第 4 条写明落盘后核对对两种跳过的卡不再查指纹与 `from`，对「无 skill 可评」的卡不找结论表、指纹照常核对；没有步骤块的旧格式卡不做步骤归属核对；`check --strict` 不把步骤归属核对升级为失败；评估派发不计入预算里的派发次数 |

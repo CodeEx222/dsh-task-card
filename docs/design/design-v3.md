@@ -1761,3 +1761,56 @@ S1、S2 已完成，不动；S3、S4 是未完成的原有步骤，`from` 改成
 | 与 `tests/entry-evidence.mjs` 里"没有 `flow.yaml`"夹具同形的卡 | 现有脚本：通过，0 条告警；去掉前提的副本：新增 1 条缺证据告警 |
 
 注意四点：现有 `check` 完全不读执行史，§9 的核对和 §5 的落盘前校验都是新加的；没有 `flow.yaml` 时，按某 skill 做的步骤勾选不要求证据，§12 改的就是这个；§12 那处改动只动一个地方，对存量卡和示例卡零影响；最后两行说明用例 35 为什么把存量卡和那一处夹具分开写。
+
+---
+
+## 十四、执行进度回写（v4.5，2026-12-12）
+
+> 来源：用户报告的两个现象（见问题卡 `tasks/task-progress-writeback/`）。契约变更见 `task-format.md` §2.2 第 4 条、§3.5 第 10 条、§3.10；规则与门禁改动见 `SKILL.md`、`recovery.md`、`gate-rules.md`。
+
+### 14.1 现象与根因
+
+两个现象：① 13 步的卡实际跑到第 5 步验证，卡上 `current` 仍是 S1，看板与恢复都按第 1 步算；② 一张 `status: blocked` 的卡，用户在会话里说"继续"并已开工，卡一直是 blocked。
+
+根因是三个缺口叠加，不是"agent 忘了"：
+
+1. **触发太软**：`SKILL.md` §0 只要求"关键步骤完成/即将中断"时更新，检查点门禁的触发是"用户说检查点/关键步骤完成"。什么叫关键步骤没有定义，13 步跑到第 5 步可以一直不算"关键"。
+2. **写卡太贵**：一次推进要手改 `steps.current`、正文勾选、`updated`、执行史一行、「下一步」五处；脚本里的 `advance` 是**只读**模拟（只打印 JSON），没有一条命令能落盘。
+3. **状态不是许可**：`task-format.md` §2.2 有 `blocked → active` 的转移条件，但没有"执行前卡必须是 active"的前置条件；`dependency.md` §4 的解除阻塞只在关单时扫。于是卡的状态成了事后标签，不是开工门槛。
+
+### 14.2 业界对照与取舍
+
+调研了执行器与工单系统两侧（证据等级以官方文档为主）：
+
+| 路线 | 代表 | 对本框架的适用性 |
+|---|---|---|
+| 事件驱动自动流转 | GitHub issue status 由 PR 生命周期推导；Linear 的 branch/PR/commit 自动改状态 | 不适用：文本卡没有分支/PR 事件源，执行会话本身是唯一可靠事件 |
+| 工具化清单（一步一记） | Claude Code TodoWrite、Codex `update_plan`、Task Master `set-status`、Spec Kit 的 `tasks.md` 勾选 | 采用：把写卡降成一条便宜的命令，并要求每步立即记账 |
+| 确定性门（拦住不记账） | Claude Code 的 `Stop`/`PreCompact` hook、看板的 stale 标记 | 部分采用：规则门禁 + 看板提示；宿主 hook 跨 harness 不通用，留作后续 |
+
+blocked 的处理：Jira 的 blocked 是 flag、GitHub 是 label/dependency，**都不自动解**；Linear 会在被阻塞 issue 完成后把关系降级为 Related，但不改 status。结论是不要把 blocked 做成自动推导（第三层后续），而是把"开工"本身定义成状态转移——这是看板方法的老规矩：卡片不在进行中列，不能开工。
+
+### 14.3 落地内容
+
+1. **`step` 写卡命令**（`task-format.md` §3.10）：`--done/--start/--block/--unblock/--status`。一条命令同步 `current`、勾选、执行史、`updated`，`--evidence` 时同时写验证记录；写前对临时文件跑 `checkCard`，不过就拒绝并保留原文件；保留 CRLF；`--dry-run` 只预览。`advance` 保留只读，供对拍。
+2. **开工状态门**（`SKILL.md` §0 第 1 条、`recovery.md` §0 第 3 条、`gate-rules.md` §0 第 7 条）：执行任何动作前卡必须是 `active`；`blocked`/`paused` 先转移并记执行史；用户当场的"开始/继续"可代替"呈报用户"。`check` 对"status=blocked 但执行史最后一条是开工动作"告警。
+3. **每步记账**（`task-format.md` §3.5 第 10 条）：步骤完成/开始/阻塞/解除一发生就用 `step` 写，不再攒到检查点。检查点仍管事实、决策、Resume；`check` 对"最后一条完成记录与 current 不一致"告警。
+4. **证据门**（`task-format.md` §3.10、`gate-rules.md` §2b）：`from` 不是 `task` 的步骤，`--done` 必须带含「产物：/文件：/命令：/exit=N/用户：」之一的证据。
+5. **可解阻塞提示**（`recovery.md` §0）：恢复包读总账与归档，`blocked` 卡的依赖全部 done 时输出「可解阻塞」并提示先 `step --status active`；否则列出还在等谁。
+6. **看板停滞标记**（`packages/dsh-plugin/src/client/model.ts`）：`active` 卡超过 3 天没更新显示「可能未回写」，其他状态沿用 14 天「久未更新」；插件仍只读。阈值暂固定，要调再进配置（D4 收敛）。
+
+### 14.4 失败边界
+
+| 判断错了会怎样 | 症状 | 兜底 |
+|---|---|---|
+| `step` 写坏卡 | 结构检查红、步骤勾选与 current 错位 | 写前 `checkCard` 自检、失败不落盘；39 项正反例测试 |
+| agent 不跑 `step` | 现象与修复前一样（卡停在旧步骤） | 规则写明硬触发；看板「可能未回写」；恢复时对账；关单门禁 |
+| 用户说"继续"但依赖其实没解除 | 卡被转成 active，做着等不到的东西 | 恢复包先报「仍阻塞」；`blocked→active` 仍要求确认依赖或外部条件 |
+| 看板阈值误报 | 长步骤（如等外部回复）被标"可能未回写" | 只是提示，不写状态；检查点会刷新 `updated` |
+| 脚本从只读变可写越界 | 被拿去改步骤结构/目标 | §3.10 写明白只能改运行时状态；结构改动走开卡/步骤变更流程 |
+
+### 14.5 验证
+
+- `tests/step-command.mjs`：41 项（写盘、证据门、开工门、阻塞、CRLF、失败不落盘、证据含竖线仍 5 段、check 新告警、context 可解阻塞）。
+- 全量回归：`run.mjs` 164、`scenario-suite` 55、`decouple` 13、`consistency` 42、`entry-evidence` 14、`skill-eval` 168、`integration-map` 21、`step-command` 41；插件 host 49、client 33、tsc 0。
+- 盲判包新增 34–39 号（开工门、半写告警、可解阻塞、写卡正常/拒绝、证据门），交独立判卷。

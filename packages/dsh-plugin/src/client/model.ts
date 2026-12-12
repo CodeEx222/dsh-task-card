@@ -289,7 +289,16 @@ export function cardFlags(card: CardSnapshot, now: number = Date.now()): StatusF
   }
   if (card.updated !== null) {
     const updated = Date.parse(`${card.updated}T00:00:00`)
-    if (Number.isFinite(updated) && now - updated > 14 * DAY) {
+    const age = now - updated
+    if (card.status === 'active' && Number.isFinite(updated) && age > 3 * DAY) {
+      flags.push({
+        key: 'stale',
+        label: '可能未回写',
+        tone: 'warn',
+        icon: 'clock',
+        hint: `active 卡已 ${Math.floor(age / DAY)} 天没更新（${card.updated}）；执行中应每完成一步就跑 step 写卡`,
+      })
+    } else if (Number.isFinite(updated) && age > 14 * DAY) {
       flags.push({ key: 'stale', label: '久未更新', tone: 'warn', icon: 'clock', hint: `updated 已超过 14 天（${card.updated}）` })
     }
   }
