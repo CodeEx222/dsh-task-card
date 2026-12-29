@@ -111,8 +111,10 @@ node packages/skill/bin/install-skill.mjs --target agents
 - `src/client/index.tsx`：顶栏（三样式/新建/刷新）、统计胶囊、卡片、详情、新建任务弹窗、宿主会话动作、文件打开。
 - 会话动作只调用宿主能力：`sessions.create/retain` + `conversation.input.requestDraftInitialization`
   （继续=草稿不发送）+ `session.prompt`（执行=自动提交）+ `sidebarRight.openResource`
-  （任务文件与必读文档=交给 DSH 右侧栏预览）+ `remote.session.openWorkspacePath`
+  （任务文件与必读文档=交给 DSH 右侧栏预览）+ `remote.desktopFiles.open`
   （预览不了时=系统默认程序打开）；插件仍不写 `tasks/`。
+  DSH 0.4 起旧端点 `remote.session.openWorkspacePath` 已移除（0.2.3-alpha.3 迁到 `desktopFiles/open`），
+  客户端 `inject` 用关联服务键 `remote:desktopFiles`。
 
 M2.4 起 `cordis.patch.yml` 已插入真实条目（`id: dsh-task-card`），本地目录安装即可在
 DSH 里看到「任务」页签与四段空面板；0.1.0 起插件包发布到 npm，可直接
@@ -170,4 +172,4 @@ skill 包（`dsh-task-card-skill`）保持 `private: true`，不发布。
 
 - DSH peer 包（`@deepseek-ai/dsh-*`）需要同时声明在 `peerDependencies` 与
   `devDependencies`，以保证宿主实例被共享。
-- `engines.dsh` 必须声明支持的 DSH 版本范围；超出范围的 bundle 会被安装/启动拒绝。
+- `engines.dsh` 必须声明支持的 DSH 版本范围（当前插件 `^0.4.0-rc.1`）；超出范围的 bundle 会被安装/启动拒绝。

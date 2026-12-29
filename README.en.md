@@ -340,7 +340,7 @@ Rules:
 | Card status/title disagrees with the ledger | read-only consistency warning | fix one side in `task.md` / `TASKS.md`; the plugin does not auto-repair |
 | Panel still shows old behavior | did the page reload? | client changes need a page refresh; host changes need a DSH restart |
 | Agent cannot find the `task-card` skill | skill list of a new session | the board registers it automatically; a project-local copy wins, so re-copy to overwrite it |
-| Plugin will not install | DSH version range declared by the package | requires DSH 0.2.x; installing from inside a sandboxed DSH session is refused — run it in a normal terminal |
+| Plugin will not install / stops activating after a DSH upgrade | DSH version range declared by the package and `incompatible-version` in the startup log | requires DSH 0.4.x (0.4.0-rc.1 or newer); installing from inside a sandboxed DSH session is refused — run it in a normal terminal; if the published plugin predates 0.4 support, update the plugin (0.2.0+) |
 
 More development/install details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); contract and gates:
 [packages/skill/README.md](packages/skill/README.md).

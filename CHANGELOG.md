@@ -26,6 +26,10 @@
 
 - 执行中任务卡不回写进度（跑到第 5 步卡上仍停第 1 步）、`blocked` 卡已开工但状态不更新。
   问题卡：`tasks/task-progress-writeback/`；设计说明：`docs/design/design-v3.md` 第十四节。
+- 插件适配 DSH 0.4.0-rc.1：`engines.dsh` 由 `>=0.2.0-rc.1 <0.3.0` 改为 `^0.4.0-rc.1`
+  （旧范围会被 DSH 0.4 直接拒绝加载）；「用系统默认程序打开」从 0.2.3-alpha.3 已移除的
+  `remote.session.openWorkspacePath` 迁到 `remote.desktopFiles.open`，客户端 `inject` 改用
+  `remote:desktopFiles`。问题卡：`tasks/dsh-0-4-compat/`；设计说明：`docs/design/design-v3.md` 失败边界 22。
 
 ## [0.1.1] - 2026-12-03
 

@@ -71,7 +71,7 @@ import { FlowPopover, FlowMap, ProgressButton, StatusDot } from './flow.js'
 
 declare const __PLUGIN_VERSION__: string
 
-export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote.session']
+export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote:desktopFiles']
 
 const PANEL_ID = PLUGIN_ID
 const TAB_KIND = 'task-card'
@@ -131,8 +131,9 @@ interface RemoteResult {
 }
 
 interface RemoteFace {
-  session: {
-    openWorkspacePath(request: { path: string; action?: 'reveal'; application?: string }): Promise<RemoteResult>
+  /** 桌面文件动作（`remote:desktopFiles`；DSH 0.2.3-alpha.3 起由 session 命名空间迁来）。 */
+  desktopFiles: {
+    open(request: { path: string }): Promise<RemoteResult>
   }
 }
 
@@ -2123,13 +2124,13 @@ export function TaskCardPanel(): ReactNode {
     }
   }
 
-  /** 用系统默认程序打开一个文件（只读动作，不改文件）。`openWorkspacePath` 要宿主文件系统语法。 */
+  /** 用系统默认程序打开一个文件（只读动作，不改文件）。`desktopFiles.open` 要宿主文件系统语法。 */
   const openWithSystem = async (absolutePath: string): Promise<void> => {
     const remote = runtime.remote ?? runtimeContext?.get?.<RemoteFace>('remote')
     if (remote === undefined) throw new Error('宿主文件服务不可用（remote 未注入）')
     // Windows 盘符路径统一反斜杠，POSIX 原样。
     const hostPath = /^[A-Za-z]:[\\/]/.test(absolutePath) ? windowsPath(absolutePath) : absolutePath
-    const result = await remote.session.openWorkspacePath({ path: hostPath })
+    const result = await remote.desktopFiles.open({ path: hostPath })
     if (!result.ok) throw new Error(`打开文件失败：${result.error?.message ?? '宿主拒绝'}`)
   }
 

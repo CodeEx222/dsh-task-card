@@ -1041,12 +1041,12 @@ packages/skill/skills/task-card/
 | 继续 | `sessions.create({workspaceId: 当前会话所属 Workspace})` → retain/ready → `conversation.input.requestDraftInitialization(binding,{prompt:'继续任务 <id>', whenDraftExists:'replace'})` → `uiWorkspace.openSession(id)` → release | 新会话打开，输入框里是「继续任务 X」，**不自动发送**；必须带 workspaceId，只传 cwd 会得到无项目的空会话 |
 | 执行 | 同上，但 open 后 `session.prompt([{type:'text',text:'继续任务 <id>'}],'queue')` | 新会话打开并自动提交；失败 toast 带宿主错误 |
 | **重新开启** | 已完成/归档卡的 `重新开启`：同上（带 workspaceId 建会话）→ 把「重开任务 <id>」放进草稿，**不自动提交** | 由用户在新会话里决定何时发送；agent 再走重开门禁；插件只读，不直接改状态；目标句要改则派生新卡 |
-| **打开任务文件** | 任务目录文件树弹层（host `GET /task-card/files`，支持子文件夹展开）；点文件走 `ctx.sidebarRight.openResource(sessionFileAddress(会话id, 绝对路径))`（2026-12-01 起，地址写法自己照宿主写一份）；行尾图标按钮走 `remote.session.openWorkspacePath({path})` | 点文件在 DSH 右侧栏用宿主自带预览器打开（同一文件回到已开的标签，文件变了自动刷新）；预览不了时（不在当前会话工作区里等）退回系统默认程序并 toast 原因（失败边界 18）；弹层只读、限 500 项/8 层 |
+| **打开任务文件** | 任务目录文件树弹层（host `GET /task-card/files`，支持子文件夹展开）；点文件走 `ctx.sidebarRight.openResource(sessionFileAddress(会话id, 绝对路径))`（2026-12-01 起，地址写法自己照宿主写一份）；行尾图标按钮走 `remote.desktopFiles.open({path})`（2026-12-29 起；DSH 0.4 已移除旧 `remote.session.openWorkspacePath`） | 点文件在 DSH 右侧栏用宿主自带预览器打开（同一文件回到已开的标签，文件变了自动刷新）；预览不了时（不在当前会话工作区里等）退回系统默认程序并 toast 原因（失败边界 18）；弹层只读、限 500 项/8 层 |
 | 复制路径 | 详情页 `[复制路径]` 弹菜单：相对路径（`card.dir`）/绝对路径（`projectRoot/card.dir`） | 两个都写剪贴板并 toast，统一反斜杠 `\` |
 | 新建任务 | 顶栏 [+ 新建任务] → 弹窗（任务名必填 / 性质 12 选 1 / 目标可选）→ 同「继续/执行」两条通道 | 起草=新会话草稿；执行=自动提交，由 agent 走开卡门禁 |
 
 - 新建 prompt 形如：`开任务 <title>\n任务性质：<中文>（category: <key>）\n一句话目标：<goal>`；不写隐藏指令。
-- 失败边界：服务缺失 → 明确 toast（不静默、不假装成功）；**拿不到当前 Workspace 时不建会话**（避免无项目空会话），提示先在该项目会话里重试；创建/草稿/提交/打开任务文件失败都保留错误文本；归档卡不提供继续/执行，重新开启只填草稿不提交；**任何情况下插件都不自动改任务状态**。文件树：接口失败/加载中/空目录都有状态；超过 500 项/8 层显示截断提示；`remote.session` 已显式 inject，避免 “without inject”。
+- 失败边界：服务缺失 → 明确 toast（不静默、不假装成功）；**拿不到当前 Workspace 时不建会话**（避免无项目空会话），提示先在该项目会话里重试；创建/草稿/提交/打开任务文件失败都保留错误文本；归档卡不提供继续/执行，重新开启只填草稿不提交；**任何情况下插件都不自动改任务状态**。文件树：接口失败/加载中/空目录都有状态；超过 500 项/8 层显示截断提示；`remote:desktopFiles` 已显式 inject，避免 “without inject”（旧版写的是 `remote.session`）。
 
 #### (9) 详情：默认「结构化」，原文预览是第二个页签
 
@@ -1068,7 +1068,7 @@ packages/skill/skills/task-card/
 | 进度环 + 流程地图 | `steps.done/total/current/nodes[]`；节点新增 **`kind/branches/loop/retry/pass/exhausted/failed`** |
 | 原文预览 | **`GET /task-card/card?id=…` → `CardFileSnapshot`** |
 | 新建/继续/执行 | `snapshot.projectRoot` + `card.dir` + 宿主 sessions/uiWorkspace/conversation |
-| 打开任务文件 / 必读文档 | `snapshot.projectRoot` + `card.dir`（或文档相对路径）+ 宿主 sidebarRight（右侧预览）/ remote.session（系统默认程序） |
+| 打开任务文件 / 必读文档 | `snapshot.projectRoot` + `card.dir`（或文档相对路径）+ 宿主 sidebarRight（右侧预览）/ remote.desktopFiles（系统默认程序） |
 
 #### (11) 失败边界（v4 新增/变更）
 
@@ -1088,7 +1088,7 @@ packages/skill/skills/task-card/
 14. **会话归属**：`sessions.create` 必须带当前会话所属 `workspaceId`；只传 `cwd` 会创建未挂项目/未挂 Workspace 的空会话，症状=跳到新窗口但输入框不可用、项目不对。拿不到 workspaceId 时宁可不建会话并报错，也不建无项目会话。
 15. **弹层事件不能穿透点击区**：进详情只绑定在「标题 + 目标/下一步」区域（`role=button`），卡根节点不再是按钮；进度环按钮 / 文件树弹层 / 动作按钮各自 stopPropagation。若将来把点击区扩大到整卡，文件树弹层的 backdrop/容器/行都必须 stopPropagation，否则点空白会冒泡、打开详情（即 task.md）。文件树支持子目录展开；`ui-flow-demo/reports/notes/archive` 是三级测试夹具。
 16. **剪贴板**：点卡 id 复制名称走 `navigator.clipboard.writeText`（用户手势内调用）；浏览器拒绝/非安全上下文时 toast 给出「复制失败，请手动复制：<id>」，不静默失败。
-17. **`session.openWorkspacePath` 的 request 是 `path` + 可选 `action:'reveal'` + 可选 `application`**：默认程序打开必须**省略 action**；传 `action:'open'` 会被 typert wire boundary 拒绝（症状=`wire field "request" failed boundary validation`）。路径用宿主文件系统语法（Windows 盘符用 `\`）。`application` 是本机应用名（宿主按它挑程序打开），和"DSH 内预览"无关——内置预览走的是 `sidebarRight.openResource`（依据：0.2.2-rc.5 的 `@deepseek-ai/dsh-api-session-controller` 源码）。
+17. **`desktopFiles.open` 的 request 是 `path` + 可选 `action:'reveal'` + 可选 `application`**：默认程序打开必须**省略 action**；传 `action:'open'` 会被 typert wire boundary 拒绝（症状=`wire field "request" failed boundary validation`）。路径用宿主文件系统语法（Windows 盘符用 `\`）。`application` 是本机应用名（宿主按它挑程序打开），和"DSH 内预览"无关——内置预览走的是 `sidebarRight.openResource`（依据：0.4.0-rc.1 的 `@deepseek-ai/dsh-api-workspace-files` 类型与 `desktop-files-remote` 升级指南；旧端点是 `remote.session.openWorkspacePath`，0.2.3-alpha.3 起移除）。
 18. **文件默认交给 DSH 右侧栏预览（2026-12-01 起）**：`ctx.sidebarRight.openResource(sessionFileAddress(会话id, 绝对路径))`。三件事各有失败边界：
     - **地址写法自己写一份**：宿主规则不允许插件加载 DSH 客户端包（含地址工具包），所以照宿主的写法（反斜杠转 `/`、逐段编码、保留盘符的 `:`）写在插件里，自检钉住。宿主改了写法的症状：预览标签打不开，或 `openResource` 抛错后退回系统默认程序。
     - **DSH 只读当前会话工作区里的文件**，而 `openResource` 是同步调用、拿不到读取结果。所以点击时先判断文件在不在当前会话的工作目录里；不在（或拿不到右侧栏服务、没有当前会话、读不到工作目录、宿主拒绝地址）就直接用系统默认程序打开，并把原因和"已改用"一起 toast，不让用户切到预览标签才看到报错。判断错了的症状：本该预览的文件被外部程序打开；或反过来，切到预览标签看到宿主的错误说明（那里有"用本机应用打开"）。单测覆盖盘符大小写、分隔符、UNC、名字前缀相近的目录；反向验证时抓到过"判断被绕开而自检没红"的缺口，已用钉住调用点的断言补上。
@@ -1096,6 +1096,7 @@ packages/skill/skills/task-card/
 19. **流程浮层定位当前步骤**：浮层挂载后、以及鼠标从一张卡移到另一张卡时，把标了「当前」的步骤行滚到浮层中部；只改浮层自己的 `scrollTop`，不用 `scrollIntoView`（它会连外层页面一起滚）。`steps.current` 是 `end` 或没写时回到顶部。用户手动滚过之后不重复定位（只在换卡或重新打开时触发）。判断错了的症状：当前步骤不在浮层可视区里，要自己滚。
 20. **详情默认页签**：默认「结构化」；`task.md` 原文只在「原文预览」页签可见时读取，停在结构化页签时在途的原文请求作废、已读内容保留。切回原文页签会重新读取（本地请求）。每次进详情都回到「结构化」，不沿用上一张卡停在的页签。
 21. **看板面板的状态保留（2026-12-01 实测后追加）**：用户实测，打开预览再切回「任务卡」，看板回到列表首页——面板一切走就卸载，状态没保留。改法是给看板的标签类型声明 `keepMounted: true`（宿主右栏的说明：访问过的面板在切标签、切会话、收起、停靠之间保留，默认不保留）。代价：每个访问过的会话的面板在后台保持挂载，项目根轮询继续跑；旧版宿主没有这个字段会忽略，退回默认行为。失败边界：复测仍回到列表首页，说明宿主对面板保留另有条件，要再查宿主说明；判断错了只影响「切回来停在哪」，不改任何数据。自检钉住这条声明（看板自检 33 项里的一条）。
+22. **DSH 0.4 兼容（2026-12-29）**：`engines.dsh` 从 `>=0.2.0-rc.1 <0.3.0` 改为 `^0.4.0-rc.1`——旧范围会被 DSH 0.4 按 `incompatible-version` 直接拒绝加载（症状：插件行/整个 bundle 不激活，启动日志有 `disabling profile plugin ...` / `skipping profile bundle ...`）。「用系统默认程序打开」从已移除的 `remote.session.openWorkspacePath` 迁到 `remote.desktopFiles.open`（0.2.3-alpha.3 改名；request 形状不变），客户端 `inject` 同步改为 `remote:desktopFiles`（0.4 关联服务键用 `:`，旧 `.` 仍兼容但后续会移除）。失败边界：宿主没有 `remote:desktopFiles` → toast 报「宿主文件服务不可用」，右侧预览与其余功能照常；引擎范围写错/过窄 → DSH 拒载，先看启动日志的 `incompatible-version` 与 `requirements`。不改数据、不改任务状态；未在 0.2.x/0.3.x 上回归（不再声明支持）。
 
 #### (12) 验收对照
 

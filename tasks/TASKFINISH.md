@@ -25,3 +25,4 @@
 | ui-flow-demo | 示例：复杂流程布局（看板预览用，可删） | 2026-12-01 (cancelled) | tasks/ui-flow-demo/ | —（示例卡，用户批准取消；A2/A3 未做，卡目录保留作布局样本） |
 | ci-release-publish | 发布 GitHub Release 时自动把插件包送进 npm，人工批准后上架 | 2026-12-03 | tasks/ci-release-publish/ | `.github/workflows/release-publish.yml` + `scripts/check-release-workflow.mjs` + DEVELOPMENT 发布节 + AGENTS 决策 11 + CHANGELOG 0.1.1；npm `dsh-task-card@0.1.1` 已上架（run 47062830405） |
 | release-0-1-0 | 发布 0.1.0：清理公开内容、准备 npm 发布并公开仓库 | 2026-12-02 | tasks/release-0-1-0/ | npm `dsh-task-card@0.1.0` + `v0.1.0` 标签与 Release + 公开仓库（历史重建、S15 验证通过） |
+| dsh-0-4-compat | 插件不支持 DSH 0.4.0：放宽引擎范围并迁移已移除的打开文件接口 | 2026-12-29 | tasks/dsh-0-4-compat/ | packages/dsh-plugin（`engines.dsh: ^0.4.0-rc.1`、`remote.desktopFiles.open`、`remote:desktopFiles`、自检）、docs/design/design-v3.md 失败边界 22、README/DEVELOPMENT/CHANGELOG |

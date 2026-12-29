@@ -300,7 +300,7 @@ archiveName: TASKFINISH.md
 | 卡状态/标题和总账对不上 | 只读一致性告警 | 以 `task.md` 为准改一处；插件不会改文件 |
 | 面板还是旧行为 | 页面是否刷新过 | client 改动刷新页面即可；host 改动需重启 DSH |
 | agent 找不到 task-card skill | 新会话的 skill 列表 | 装看板会自动注册；若项目里装过旧副本，项目版本优先，重新 copy 覆盖即可 |
-| 插件装不上 | 包声明的 DSH 版本范围 | 需要 DSH 0.2.x；在 DSH 的受限会话里执行安装会被拒，请在普通终端里执行 |
+| 插件装不上 / 升级 DSH 后插件不激活 | 包声明的 DSH 版本范围与启动日志 `incompatible-version` | 需要 DSH 0.4.x（0.4.0-rc.1 及以上）；在 DSH 的受限会话里执行安装会被拒，请在普通终端里执行；已发布旧版插件不支持 0.4 时，先更新插件（0.2.0 起支持） |
 
 更多开发与安装细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)；契约与门禁见
 [packages/skill/README.md](packages/skill/README.md)。

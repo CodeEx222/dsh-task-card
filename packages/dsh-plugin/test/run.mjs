@@ -53,6 +53,7 @@ check('host: 导出 apply / name / inject（+ 自检入口 __test）', () => {
   assert.deepEqual(keys.sort(), ['__test', 'apply', 'inject', 'name'])
 })
 check('host: 声明依赖宿主 webServer 服务', () => assert.deepEqual(host.inject, ['webServer']))
+check('manifest: engines.dsh 接受 DSH 0.4（^0.4.0-rc.1）', () => assert.equal(pkg.engines?.dsh, '^0.4.0-rc.1'))
 
 // ── Client 半侧 ──────────────────────────────────────────────────────────────
 const { registrations, source } = loadClientBundle()
@@ -89,8 +90,8 @@ const factoryRequire = (specifier) => {
 const clientExports = check('client: factory(require) 返回模块对象', () => entry.factory(factoryRequire))
 check('client: 导出 apply 函数', () => assert.equal(typeof clientExports.apply, 'function'))
 
-check('client: inject 声明 slots / sidebarRightTabs / sidebarRight / remote / remote.session', () =>
-  assert.deepEqual(clientExports.inject, ['slots', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote.session']))
+check('client: inject 声明 slots / sidebarRightTabs / sidebarRight / remote / remote:desktopFiles', () =>
+  assert.deepEqual(clientExports.inject, ['slots', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote:desktopFiles']))
 check('client: 只请求 react + react/jsx-runtime 共享模块', () =>
   assert.deepEqual([...new Set(loadedModules)].sort(), ['react', 'react/jsx-runtime']))
 
@@ -344,6 +345,10 @@ check('打开文件：文件地址写法与宿主一致，工作区内判断覆�
   // 钉住调用点：默认把拼好的文件地址交给右侧预览；函数单测通过，不代表打开文件时真的走了这条线、
   // 真的先判断了在不在工作区里（反向验证时抓到过这两个缺口）
   assert.equal(source.includes('sidebar.openResource(sessionFileAddress(sessionId, absolutePath))'), true)
+  // 系统默认程序打开：DSH 0.2.3-alpha.3 起旧端点 session/openWorkspacePath 已移除，改用 desktopFiles/open
+  assert.equal(source.includes('remote.desktopFiles.open({ path: hostPath })'), true)
+  assert.equal(decodedSource.includes('openWorkspacePath'), false)
+  assert.equal(decodedSource.includes('remote.session'), false)
   // 钉住调用点：函数单测通过，不代表打开文件时真的先判断了在不在工作区里（反向验证时抓到过这个缺口）
   assert.equal(source.includes('!isInsideDirectory(workspace, absolutePath)'), true)
   assert.equal(decodedSource.includes('用系统默认程序打开'), true)

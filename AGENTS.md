@@ -49,6 +49,8 @@ R2 按方法论审计修复规格缺口；R3 补委派与回执 §3.8，2026-11-
 `active`）、每完成一步用 `step` 命令写卡（一条命令同步 current/勾选/执行史/updated）、`from` 非 `task` 的步骤
 必须带证据、`check` 新增「blocked 已开工」「完成记录与 current 不一致」两条告警、恢复包对 blocked 卡报
 「可解阻塞 / 仍阻塞」；看板对 active 卡 3 天未更新显示「可能未回写」。版本升 0.2.0（未发布）。
+2026-12-29 插件适配 DSH 0.4.0-rc.1（问题卡 `tasks/dsh-0-4-compat/`，2026-12-29 用户实测通过并关单，归档行在 `tasks/TASKFINISH.md`）：`engines.dsh` 改
+`^0.4.0-rc.1`，系统默认程序打开迁到 `remote.desktopFiles.open`。
 测试现状：12 个脚本、共 610 项（164 + 55 + 13 + 42 + 8 + 14 + 168 + 21 + 41 + 2 + 33 + 49）；
 其中 `tests/integration-patch.mjs` 与 `tests/cli-symlink.mjs` 需要捕获子进程输出，受限会话里跑不起来。
 0.1.0 已发布、仓库已公开（2026-12-02）；发布卡 `tasks/release-0-1-0/`（公开前检查单已勾完，余 S15 公开后验证）。

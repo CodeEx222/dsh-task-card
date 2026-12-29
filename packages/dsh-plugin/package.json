@@ -48,7 +48,7 @@
     "text-first"
   ],
   "engines": {
-    "dsh": ">=0.2.0-rc.1 <0.3.0"
+    "dsh": "^0.4.0-rc.1"
   },
   "scripts": {
     "prepack": "node scripts/build.mjs",
